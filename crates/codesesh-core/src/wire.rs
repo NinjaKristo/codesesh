@@ -825,6 +825,29 @@ pub struct DashboardSmartTagStat {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TS)]
+pub struct DashboardToolStat {
+    pub tool: String,
+    #[ts(type = "number")]
+    pub calls: u64,
+    #[ts(type = "number")]
+    pub errors: u64,
+}
+
+/// Tool calls one agent made in the sessions a dashboard covers, sub-sessions included.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TS)]
+pub struct DashboardAgentToolStat {
+    pub agent: String,
+    /// Sessions that called at least one tool.
+    pub sessions: usize,
+    #[ts(type = "number")]
+    pub calls: u64,
+    #[ts(type = "number")]
+    pub errors: u64,
+    /// Most called first.
+    pub tools: Vec<DashboardToolStat>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TS)]
 pub struct DashboardAggregate {
     pub totals: DashboardTotals,
     #[serde(rename = "scopeCounts")]
@@ -889,6 +912,8 @@ pub struct DashboardData {
     pub active_hours: Option<DashboardActiveHours>,
     #[serde(rename = "recentFileActivities")]
     pub recent_file_activities: Vec<FileActivityResult>,
+    #[serde(rename = "toolCalls")]
+    pub tool_calls: Vec<DashboardAgentToolStat>,
     pub window: DashboardWindow,
 }
 
@@ -1032,11 +1057,6 @@ pub struct PricingHistoryStatus {
     #[ts(type = "number")]
     pub generation: u64,
     pub phase: PricingHistoryPhase,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TS)]
-pub struct PricingRefreshResponse {
-    pub changed: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, TS)]

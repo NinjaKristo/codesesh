@@ -24,7 +24,7 @@ CodeSesh does three jobs:
 
 ### Find
 
-- **Instant command palette & structured search.** Press `⌘K` / `Ctrl+K` to search live over the current view (with a preview pane on wide screens, quick access to bookmarked sessions, and quick navigation), or expand to full-page structured search to filter titles, messages, tool output, and file paths by agent, project, smart tag, tool, file activity, and cost. Chinese substrings and code identifier parts match, message results open at the first hit, and browser Back returns to your results from full-page search
+- **Instant command palette & structured search.** Press `⌘K` / `Ctrl+K` to search live over the current view (with a preview pane on wide screens, quick access to bookmarked sessions, and quick navigation), or expand to full-page structured search to filter titles, messages, tool output, and file paths by agent, project, smart tag, tool, and file activity. A plain word matches that whole word only, `"exact phrase"` matches words in that order, and `*` is a wildcard (`auth*`, `*auth*`). CJK substrings match, message results open at the first hit, and browser Back returns to your results from full-page search
 - **Projects.** Group sessions by repository identity across agents, with subagent sessions nested under their parent
 - **File activity.** Jump to files that were read, edited, created, deleted, or moved, and find the sessions that touched them
 - **Bookmarks and aliases.** Pin important sessions in the sidebar, open bookmarked sessions from the sidebar or command palette, and give them names that carry through search and activity views
@@ -32,9 +32,8 @@ CodeSesh does three jobs:
 
 ### See
 
-- **Dashboard.** Summary KPIs, recent sessions, daily token activity, model and agent breakdowns, work types (smart tags), and active hours for the selected range
-- **Tokens and cost.** Token totals, cache tokens, recorded costs, and model-based estimates, always labeled as recorded or estimated
-- **Model pricing rules.** Map model aliases to catalog prices or set USD rates per million tokens, including free models. Recalculate cached estimates in standalone or Hub mode without rescanning source history
+- **Dashboard.** Collapsible cards for usage totals, recent sessions, model and agent breakdowns, work types with a tool-call comparison between agents, active hours, and daily tokens for the selected range
+- **Tokens.** Token totals and cache tokens per session, model, agent, and project. The web UI shows no prices or costs
 - **Smart tags.** Sessions labeled as bugfix, refactoring, feature work, testing, docs, planning, git, build/deploy, or exploration
 - **Session receipts.** Usage by model and token category, exportable as a PNG
 
@@ -45,7 +44,7 @@ CodeSesh does three jobs:
 - **Resume commands.** Copy worktree-aware resume commands for supported agents, with the source machine shown
 - **Local CLI & read-only MCP server.** Query local sessions, usage reports, and file history from the terminal (`codesesh search`, `codesesh show`, `codesesh usage`) or via a local read-only stdio MCP server (`codesesh mcp`)
 
-**Under the hood:** zero configuration, local by default (no account or telemetry), live refresh, an SQLite cache with resumable history indexing, keyboard navigation, light and dark themes, and an English, Simplified Chinese, and Japanese UI.
+**Under the hood:** zero configuration, local by default (no account or telemetry), live refresh, an SQLite cache with resumable history indexing, keyboard navigation, and light and dark themes.
 
 ## Multiple machines with Hub and Worker
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { cn } from "../../lib/utils";
 import { X } from "../ui/icons";
@@ -26,7 +25,6 @@ export function MobileDockTray({
   className,
   children,
 }: MobileDockTrayProps) {
-  useLocale();
   const restoreFocusOnCloseRef = useRef(false);
 
   useEffect(() => {

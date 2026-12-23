@@ -70,8 +70,7 @@ describe("SessionStats", () => {
     expect(screen.getByText("16")).toBeTruthy();
     expect(screen.getByText("1.2M")).toBeTruthy();
     expect(screen.getByText("· 86%")).toBeTruthy();
-    expect(screen.getByText("$1.42")).toBeTruthy();
-    expect(screen.getByText("Estimated")).toBeTruthy();
+    expect(screen.queryByText(/\$/)).toBeNull();
 
     const messagesButton = screen.getByText("(6/22)").closest("button")!;
     fireEvent.pointerEnter(messagesButton.parentElement!, { pointerType: "mouse" });

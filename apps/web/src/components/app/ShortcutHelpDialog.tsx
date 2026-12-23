@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { playSound } from "../../lib/sound";
 import { cn } from "../../lib/utils";
@@ -12,7 +11,11 @@ import {
   DIALOG_POPUP_CLASS,
   DIALOG_TITLE_CLASS,
 } from "../ui/dialog-styles";
-import { ON_OFF_OPTIONS } from "./SidebarFooter";
+
+const ON_OFF_OPTIONS = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+] as const;
 
 const SHORTCUT_GROUPS = [
   {
@@ -39,18 +42,71 @@ const SHORTCUT_GROUPS = [
   },
 ] as const;
 
+function OnOffSetting({
+  label,
+  enabled,
+  onChange,
+}: {
+  label: string;
+  enabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-xs font-medium text-[var(--console-text)]">{label}</span>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="grid w-28 shrink-0 grid-cols-2 gap-1 rounded-[10px] bg-[var(--console-sidebar-bg)] p-[3px]"
+      >
+        {ON_OFF_OPTIONS.map((option) => {
+          const selected = option.value === (enabled ? "on" : "off");
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(option.value === "on")}
+              className={cn(
+                "h-7 rounded-md text-xs font-medium motion-press focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none",
+                selected
+                  ? "bg-[var(--console-surface)] text-[var(--console-text)] shadow-[var(--shadow-raised)]"
+                  : "text-[var(--console-muted)] hover:text-[var(--console-text)]",
+              )}
+            >
+              {t(option.label)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const SEARCH_SYNTAX = [
+  { example: "error", meaning: "The whole word only" },
+  { example: '"exact phrase"', meaning: "These words, in this order" },
+  { example: "auth*", meaning: "Words that start with auth" },
+  { example: "*auth*", meaning: "Words that contain auth" },
+  { example: "login OR logout", meaning: "Either word" },
+] as const;
+
 export function ShortcutHelpDialog({
   open,
   onClose,
   singleKeyShortcutsEnabled = true,
   onChangeSingleKeyShortcutsEnabled,
+  soundEnabled = false,
+  onChangeSoundEnabled,
 }: {
   open: boolean;
   onClose: () => void;
   singleKeyShortcutsEnabled?: boolean;
   onChangeSingleKeyShortcutsEnabled?: (enabled: boolean) => void;
+  soundEnabled?: boolean;
+  onChangeSoundEnabled?: (enabled: boolean) => void;
 }) {
-  useLocale();
   const prevOpenRef = useRef(false);
 
   useEffect(() => {
@@ -59,6 +115,10 @@ export function ShortcutHelpDialog({
     playSound(open ? "overlay.open" : "overlay.close");
   }, [open]);
 
+  const handleToggleSound = (next: boolean) => {
+    onChangeSoundEnabled?.(next);
+    if (next) playSound("toggle.on");
+  };
   const handleToggleSingleKey = (next: boolean) => {
     onChangeSingleKeyShortcutsEnabled?.(next);
     playSound(next ? "toggle.on" : "toggle.off");
@@ -77,39 +137,22 @@ export function ShortcutHelpDialog({
             </Dialog.Close>
           </div>
           <div className={`${DIALOG_BODY_CLASS} pb-6`}>
-            {onChangeSingleKeyShortcutsEnabled ? (
-              <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--console-border)] pb-3">
-                <span className="text-xs font-medium text-[var(--console-text)]">
-                  {t("Single-key shortcuts")}
-                </span>
-                <div
-                  role="radiogroup"
-                  aria-label={t("Single-key shortcuts")}
-                  className="grid w-28 shrink-0 grid-cols-2 gap-1 rounded-[10px] bg-[var(--console-sidebar-bg)] p-[3px]"
-                >
-                  {ON_OFF_OPTIONS.map((option) => {
-                    const selected = option.value === (singleKeyShortcutsEnabled ? "on" : "off");
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => handleToggleSingleKey(option.value === "on")}
-                        className={cn(
-                          "h-7 rounded-md text-xs font-medium motion-press focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none",
-                          selected
-                            ? "bg-[var(--console-surface)] text-[var(--console-text)] shadow-[var(--shadow-raised)]"
-                            : "text-[var(--console-muted)] hover:text-[var(--console-text)]",
-                        )}
-                      >
-                        {t(option.label)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
+            <div className="mb-4 flex flex-col gap-2.5 border-b border-[var(--console-border)] pb-3 empty:hidden">
+              {onChangeSingleKeyShortcutsEnabled ? (
+                <OnOffSetting
+                  label={t("Single-key shortcuts")}
+                  enabled={singleKeyShortcutsEnabled}
+                  onChange={handleToggleSingleKey}
+                />
+              ) : null}
+              {onChangeSoundEnabled ? (
+                <OnOffSetting
+                  label={t("Interface sounds")}
+                  enabled={soundEnabled}
+                  onChange={handleToggleSound}
+                />
+              ) : null}
+            </div>
             <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
               {SHORTCUT_GROUPS.map((group) => (
                 <section key={group.title}>
@@ -154,6 +197,24 @@ export function ShortcutHelpDialog({
                 </section>
               ))}
             </div>
+            <section className="mt-4">
+              <h3 className="mb-1 text-xs font-medium text-[var(--console-muted)]">
+                {t("Search words")}
+              </h3>
+              <dl className="grid gap-x-8 md:grid-cols-2">
+                {SEARCH_SYNTAX.map((item) => (
+                  <div
+                    key={item.example}
+                    className="flex items-center justify-between gap-4 border-b border-[var(--console-border)] py-2.5 text-[13px]"
+                  >
+                    <dt className="console-mono text-[var(--console-text)]">{item.example}</dt>
+                    <dd className="text-right text-[var(--console-text-secondary)]">
+                      {t(item.meaning)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

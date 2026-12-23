@@ -17,7 +17,7 @@ import test from "node:test";
 const installer = resolve("apps/www/public/install.sh");
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), "codesesh install 测试 "));
+  const root = mkdtempSync(join(tmpdir(), "codesesh install tëst "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const bin = join(root, "bin");
   const assets = join(root, "assets");

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { cn } from "../../lib/utils";
 import { MobileDockTray } from "../app/MobileDockTray";
@@ -59,7 +58,6 @@ export function SessionMobileDockBridge({
   find: SessionMobileFindBinding;
   onOpenReceipt: () => void;
 }) {
-  const locale = useLocale();
   const { setSessionDock, setOpenReceipt, toggleQuickNav, quickNavOpen, closeQuickNav } =
     useMobileSessionDock();
   const [tray, setTray] = useState<MobileTray>(null);
@@ -382,7 +380,6 @@ export function SessionMobileDockBridge({
     findOpen,
     findQuery,
     findSearching,
-    locale,
     onFindChangeQuery,
     onFindClose,
     onFindNext,

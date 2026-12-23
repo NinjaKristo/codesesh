@@ -1,6 +1,6 @@
 use super::{
     CompactCostFacts, DashboardOptions, active_hours_with_tree, attribution::FactsSource,
-    build_dashboard_with_tree, load_compact_cost_facts_for_tree,
+    build_dashboard_with_tree, load_compact_cost_facts_for_tree, tool_calls_by_agent,
 };
 use crate::{
     model::SessionHead,
@@ -16,6 +16,7 @@ pub struct DashboardTimings {
     pub aggregate_ms: f64,
     pub active_hours_ms: f64,
     pub file_activity_ms: f64,
+    pub tool_calls_ms: f64,
 }
 
 pub struct DashboardResponseOptions<'a> {
@@ -111,6 +112,9 @@ fn dashboard_response_with_tree(
         },
     )?;
     timings.file_activity_ms = phase.elapsed().as_secs_f64() * 1000.0;
+    let phase = Instant::now();
+    let tool_calls = tool_calls_by_agent(connection, tree, aggregate)?;
+    timings.tool_calls_ms = phase.elapsed().as_secs_f64() * 1000.0;
     let window = DashboardWindow {
         to: aggregate.to,
         days: Some(options.days),
@@ -123,6 +127,7 @@ fn dashboard_response_with_tree(
             aggregate: dashboard,
             active_hours: Some(hours),
             recent_file_activities,
+            tool_calls,
             window,
         },
         timings,

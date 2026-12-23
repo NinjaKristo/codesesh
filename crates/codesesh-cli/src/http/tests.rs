@@ -1897,7 +1897,7 @@ async fn session_matches_endpoint_returns_ordered_indices_and_isolates_nodes() {
             for (index, body) in [
                 (0_i64, "first message"),
                 (1_i64, "second with needleToken"),
-                (2_i64, "third with 数据库 needleToken"),
+                (2_i64, "third with \u{691c}\u{7d22}\u{6a5f} needleToken"),
             ] {
                 connection.execute(
                     "INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES('local','codex','s1',?,?,'assistant',1,json_array(json_object('type','text','text',?3)),?3)",
@@ -1927,7 +1927,7 @@ async fn session_matches_endpoint_returns_ordered_indices_and_isolates_nodes() {
     let (status, body) = request(
         &app,
         Method::GET,
-        "/api/sessions/codex/s1/matches?q=%E6%95%B0%E6%8D%AE%E5%BA%93",
+        "/api/sessions/codex/s1/matches?q=%E6%A4%9C%E7%B4%A2%E6%A9%9F",
         &auth,
         "",
     )

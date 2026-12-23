@@ -1,6 +1,5 @@
 import { Menu } from "../ui/popup-menu";
 import { lazy, Suspense, useRef, useState } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import type { TimeWindow, TimeWindowPreset } from "../../lib/time-window";
 import { playSound } from "../../lib/sound";
@@ -42,7 +41,6 @@ export function TimeRangeControl({
   onSelectPreset: (preset: TimeWindowPreset) => void;
   onSelectCustom: (from: string, to: string) => void;
 }) {
-  useLocale();
   const [customOpen, setCustomOpen] = useState(false);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const bounded = window.days !== 0 && window.from != null && window.to != null;

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { useScanStatus } from "../../hooks/useScanStatus";
 import { t } from "../../i18n/translate";
 import { formatScanStatusLabel, hasScanStatusIssue } from "../../lib/scan-format";
@@ -16,7 +15,6 @@ export function ScanStatusAnnouncement({
   visible: boolean;
   issuesOnly: boolean;
 }) {
-  const locale = useLocale();
   const status = useScanStatus();
   let announcement = null;
   if (visible && status) {
@@ -28,7 +26,6 @@ export function ScanStatusAnnouncement({
       announcement = issueLabel;
     } else {
       const milestone = [
-        locale,
         status.phase,
         status.scanningAgents[0],
         status.completedAgents.length,

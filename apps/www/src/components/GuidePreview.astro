@@ -32,13 +32,9 @@ const specs: Record<AgentPreviewKey, PreviewSpec> = {
     project: "web-app",
     title: {
       en: "Fix OAuth refresh race condition & add tests",
-      zh: "修复 OAuth 刷新竞态并补充回归测试",
-      ja: "OAuth リフレッシュ競合の修正とテスト追加",
     },
     meta: {
       en: "42 messages · 2 subagents · claude-sonnet-4-6",
-      zh: "42 条消息 · 2 个子 Agent · claude-sonnet-4-6",
-      ja: "42 件のメッセージ · サブ 2 · claude-sonnet-4-6",
     },
     toolName: "edit",
     toolTarget: "src/auth/refresh.ts",
@@ -53,13 +49,9 @@ const specs: Record<AgentPreviewKey, PreviewSpec> = {
     project: "api-server",
     title: {
       en: "Refactor query builder & verify pool timeouts",
-      zh: "重构查询构建器并验证连接池超时",
-      ja: "クエリビルダーのリファクタと接続タイムアウト検証",
     },
     meta: {
       en: "31 messages · 6 shell calls · gpt-5.4",
-      zh: "31 条消息 · 6 次终端命令 · gpt-5.4",
-      ja: "31 件のメッセージ · 6 回の実行 · gpt-5.4",
     },
     toolName: "bash",
     toolTarget: "cargo test pool::timeout",
@@ -74,13 +66,9 @@ const specs: Record<AgentPreviewKey, PreviewSpec> = {
     project: "dashboard-ui",
     title: {
       en: "Composer: virtualize session timeline list",
-      zh: "Composer：会话时间线列表虚拟化优化",
-      ja: "Composer：セッションタイムラインの仮想化",
     },
     meta: {
       en: "19 messages · 4 files changed · Composer",
-      zh: "19 条消息 · 4 个文件变更 · Composer",
-      ja: "19 件のメッセージ · 4 ファイル変更 · Composer",
     },
     toolName: "edit",
     toolTarget: "src/components/Timeline.tsx",
@@ -94,13 +82,9 @@ const specs: Record<AgentPreviewKey, PreviewSpec> = {
     project: "worker-cli",
     title: {
       en: "Migrate SQLite index to WAL batching",
-      zh: "将 SQLite 索引迁移为 WAL 批量写入",
-      ja: "SQLite インデックスの WAL バッチ書き込み対応",
     },
     meta: {
       en: "27 messages · 1 subagent · recorded cost",
-      zh: "27 条消息 · 1 个子会话 · 原生记录成本",
-      ja: "27 件のメッセージ · サブ 1 · 記録済みコスト",
     },
     toolName: "bash",
     toolTarget: "pnpm test storage",
@@ -115,13 +99,9 @@ const specs: Record<AgentPreviewKey, PreviewSpec> = {
     project: "docs-site",
     title: {
       en: "Audit sitemap hreflang & structured data",
-      zh: "检查站点地图 hreflang 与结构化数据",
-      ja: "サイトマップの hreflang と構造化データを検証",
     },
     meta: {
       en: "22 messages · 5 tool calls · gemini-2.5-pro",
-      zh: "22 条消息 · 5 次工具调用 · gemini-2.5-pro",
-      ja: "22 件のメッセージ · 5 回のツール実行 · gemini-2.5-pro",
     },
     toolName: "read",
     toolTarget: "src/pages/sitemap.xml.ts",
@@ -139,20 +119,6 @@ const labels = {
     readOnly: "Read-only index",
     tokensLabel: "Usage",
     resumeLabel: "Resume",
-  },
-  zh: {
-    aria: "CodeSesh 本地 Web 界面示例预览",
-    badge: "界面示例",
-    readOnly: "只读索引",
-    tokensLabel: "用量与成本",
-    resumeLabel: "恢复命令",
-  },
-  ja: {
-    aria: "CodeSesh ローカル Web UI プレビュー",
-    badge: "UI プレビュー",
-    readOnly: "読み取り専用",
-    tokensLabel: "使用量・コスト",
-    resumeLabel: "再開コマンド",
   },
 };
 

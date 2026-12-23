@@ -86,11 +86,10 @@ describe("buildLocalRecentResults", () => {
   it("filters by agent + tag, shaping snippets as 'Recent session · <directory>'", () => {
     const indexes = buildIndexes([sBugfixApp, sFeatureApp, sBugfixOther]);
 
-    const results = buildLocalRecentResults(
-      indexes,
-      { agent: "claudecode", tag: "bugfix" },
-      undefined,
-    );
+    const results = buildLocalRecentResults(indexes, {
+      agent: "claudecode",
+      tag: "bugfix",
+    });
 
     expect(results).toEqual([
       {
@@ -109,43 +108,11 @@ describe("buildLocalRecentResults", () => {
   it("filters by project identity", () => {
     const indexes = buildIndexes([sBugfixApp, sFeatureApp, sBugfixOther]);
 
-    const results = buildLocalRecentResults(
-      indexes,
-      { project: { kind: projectOther.kind, key: projectOther.key } },
-      undefined,
-    );
+    const results = buildLocalRecentResults(indexes, {
+      project: { kind: projectOther.kind, key: projectOther.key },
+    });
 
     expect(results.map((r) => r.session.reference.sessionId)).toEqual(["s-bugfix-other"]);
-  });
-
-  it("filters by costMin (>= costMin, not strictly greater)", () => {
-    const indexes = buildIndexes([sBugfixApp, sFeatureApp, sBugfixOther]);
-
-    // one_plus = costMin 1; sBugfixApp (0.5) is excluded, the other two (2, 5) pass.
-    const results = buildLocalRecentResults(indexes, {}, 1);
-
-    expect(results.map((r) => r.session.reference.sessionId).sort()).toEqual(
-      ["s-feature-app", "s-bugfix-other"].sort(),
-    );
-  });
-
-  it("includes a parent when descendant cost reaches costMin", () => {
-    const parent = makeSession("parent");
-    const child = makeSession("child", {
-      parent_reference: { agentName: "claudecode", sessionId: parent.reference.sessionId },
-      stats: {
-        message_count: 1,
-        total_input_tokens: 0,
-        total_output_tokens: 0,
-        total_cost: 2,
-      },
-    });
-    const results = buildLocalRecentResults(buildIndexes([parent, child]), {}, 1);
-
-    expect(results.map((result) => result.session.reference.sessionId)).toEqual([
-      "parent",
-      "child",
-    ]);
   });
 });
 
@@ -305,7 +272,6 @@ describe("search URL state", () => {
         tag: "bugfix",
         tool: "bash",
         fileKind: "edit",
-        costRange: "one_plus",
       },
     });
 
@@ -321,7 +287,6 @@ describe("search URL state", () => {
         tag: "bugfix",
         tool: "bash",
         fileKind: "edit",
-        costRange: "one_plus",
       },
     });
 

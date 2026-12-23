@@ -1,7 +1,7 @@
 # CodeSesh
 
-CodeSesh 帮助用户找回、看清和复用本地编码会话。始终只读 Agent 原始历史。来源暂时不可用或扫描失败时保留已采集数据；只有明确的删除证据才能更新删除状态。
+CodeSesh helps users find, understand and reuse their local coding sessions. Always treat an Agent's original history as read-only. Keep collected data when a source is temporarily unavailable or a scan fails; only clear evidence of deletion may update deletion state.
 
-如实区分来源记录、可依据输入得出的估算、以及未知值。
+Distinguish honestly between values recorded by the source, estimates derived from inputs, and unknown values.
 
-实现只保留当前需求能证明必要的部分。用最接近真实行为的一层验证产品假设，报告实际运行的结果。
+Implement only what a current requirement proves necessary. Verify product assumptions at the layer closest to real behavior, and report what actually ran.

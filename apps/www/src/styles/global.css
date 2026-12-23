@@ -163,12 +163,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:lang(ja) body {
-  --sans:
-    "Montserrat Variable", Montserrat, "Montserrat Fallback", "Hiragino Sans", "Yu Gothic UI",
-    "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
-}
-
 a {
   color: inherit;
   text-decoration: none;

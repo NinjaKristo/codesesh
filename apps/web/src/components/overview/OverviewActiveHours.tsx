@@ -1,11 +1,10 @@
 import { useId, useState } from "react";
 import type { DashboardActiveHours } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { smoothPath, type ChartPoint } from "../../lib/chart-scale";
 import { formatInt, formatShare } from "../../lib/format";
 import { cn } from "../../lib/utils";
-import { Panel } from "../ui/panel";
+import { CollapsibleCard } from "../ui/collapsible-card";
 
 const SLOTS = 12;
 const CURVE_HEIGHT = 48;
@@ -48,11 +47,10 @@ function Dot({ count, peak, isPeak }: { count: number; peak: number; isPeak?: bo
 }
 
 export function OverviewActiveHours({ activity }: { activity: DashboardActiveHours | null }) {
-  const locale = useLocale();
   const gradient = useId();
   const [active, setActive] = useState<number | null>(null);
-  const weekdays = locale === "zh-CN" ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
-  const formatter = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const weekdays = [0, 1, 2, 3, 4, 5, 6];
+  const formatter = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
   const labels = weekdays.map((day) => formatter.format(Date.UTC(2026, 8, 6 + day)));
   const counts = activity?.counts ?? [];
   const peak = Math.max(0, ...counts);
@@ -80,16 +78,18 @@ export function OverviewActiveHours({ activity }: { activity: DashboardActiveHou
   const allSlots = Array.from({ length: SLOTS }, (_, slot) => slot);
 
   return (
-    <Panel aria-label={t("Active hours")} className="relative">
-      <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--console-border)] px-[18px] py-2.5">
-        <h3 className="text-sm font-semibold text-[var(--console-text)]">{t("Active hours")}</h3>
-        {activity ? (
-          <span className="ml-auto text-xs text-[var(--console-muted)] tabular-nums">
+    <CollapsibleCard
+      id="active-hours"
+      title={t("Active hours")}
+      meta={
+        activity ? (
+          <span className="text-xs text-[var(--console-muted)] tabular-nums">
             {t("Time zone: {0}", [activity.timeZone])} ·{" "}
             {t("{0} user messages", [formatInt(total)])}
           </span>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       {!activity ? (
         <p className="py-10 text-center text-sm text-[var(--console-muted)]">
           {t("Activity data is unavailable.")}
@@ -280,6 +280,6 @@ export function OverviewActiveHours({ activity }: { activity: DashboardActiveHou
           ) : null}
         </div>
       )}
-    </Panel>
+    </CollapsibleCard>
   );
 }

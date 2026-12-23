@@ -1,19 +1,18 @@
-import { getLocale } from "../i18n/language";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { memo, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { formatSessionReference, type SessionHead } from "@codesesh/contract";
 import { findAgent, type AgentCatalog } from "../lib/agents";
-import { formatCostSource, formatMoney, formatNumber, formatRelativeTime } from "../lib/format";
+import { formatNumber, formatRelativeTime } from "../lib/format";
 import { agentRoutePath, sessionRoutePath, type IndexedSession } from "../lib/session-indexes";
 import { getSessionDisplayTitle } from "../lib/session-title";
 import { AgentIcon } from "./AgentIcon";
 import { BookmarkButton } from "./BookmarkButton";
 import { SmartTagChips } from "./SmartTagChips";
 import { BUTTON_OUTLINE_CLASS } from "./ui/dialog-styles";
-import { Panel, PanelHeader } from "./ui/panel";
+import { CollapsibleCard } from "./ui/collapsible-card";
+import { Panel } from "./ui/panel";
 
 export interface LandingAgentItem {
   key: string;
@@ -42,8 +41,6 @@ function getSessionTotalTokens(stats: SessionHead["stats"]) {
 }
 
 function LandingCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  useLocale();
-
   return (
     <Panel className="p-4">
       <p className="console-eyebrow">{label}</p>
@@ -54,8 +51,6 @@ function LandingCard({ label, value, hint }: { label: string; value: string; hin
 }
 
 function DiagnosticItem({ label, value }: { label: string; value: string }) {
-  useLocale();
-
   return (
     <div className="rounded-md border border-[var(--console-border)] bg-[var(--console-surface-muted)] p-3">
       <p className="console-eyebrow">{label}</p>
@@ -79,8 +74,6 @@ function MissingStateHero({
   iconColored?: boolean;
   iconAlt?: string;
 }) {
-  useLocale();
-
   return (
     <Panel className="flex flex-col gap-3 px-6 py-7 md:px-8">
       <div className="flex items-center gap-3">
@@ -102,12 +95,9 @@ function MissingStateHero({
 }
 
 function AgentsPanel({ agentItems }: { agentItems: LandingAgentItem[] }) {
-  useLocale();
-
   return (
-    <Panel className="p-4">
-      <PanelHeader title={t("Agents")} meta={t("{0} items", [agentItems.length])} />
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+    <CollapsibleCard id="landing-agents" title={t("Agents")} bodyClassName="p-4">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {agentItems.map((agent) => (
           <li key={agent.key}>
             <Link
@@ -132,7 +122,7 @@ function AgentsPanel({ agentItems }: { agentItems: LandingAgentItem[] }) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </CollapsibleCard>
   );
 }
 
@@ -153,8 +143,6 @@ function SessionListPanel({
   isBookmarked: (agentKey: string, sessionId: string, sourceNodeId?: string) => boolean;
   onToggleBookmark: (session: IndexedSession) => void;
 }) {
-  useLocale();
-
   const list = useRef<HTMLUListElement>(null);
 
   if (totalCount === 0) {
@@ -166,9 +154,17 @@ function SessionListPanel({
   const remaining = totalCount - sessions.length;
 
   return (
-    <Panel className="p-4">
-      <PanelHeader title={title} meta={t("{0} items", [totalCount])} />
-      <ul ref={list} className="mt-3 space-y-2">
+    <CollapsibleCard
+      id={`list:${title}`}
+      title={title}
+      meta={
+        <span className="console-mono text-[10.5px] text-[var(--console-muted)]">
+          {t("{0} items", [totalCount])}
+        </span>
+      }
+      bodyClassName="p-4"
+    >
+      <ul ref={list} className="space-y-2">
         {sessions.map((session) => {
           const bookmarked = isBookmarked(
             session.reference.agentName,
@@ -209,7 +205,7 @@ function SessionListPanel({
           </button>
         </div>
       ) : null}
-    </Panel>
+    </CollapsibleCard>
   );
 }
 
@@ -222,8 +218,6 @@ function RecentSessions({
   isBookmarked: (agentKey: string, sessionId: string, sourceNodeId?: string) => boolean;
   onToggleBookmark: (session: IndexedSession) => void;
 }) {
-  useLocale();
-
   return (
     <SessionListPanel
       title={t("Recent Sessions")}
@@ -247,8 +241,6 @@ export const DetailLanding = memo(function DetailLanding({
   onToggleBookmark,
   onRetry,
 }: DetailLandingProps) {
-  useLocale();
-
   const [agentPage, setAgentPage] = useState<{ agentKey?: string; count: number }>({
     agentKey: activeAgentKey,
     count: AGENT_SESSION_PAGE_SIZE,
@@ -256,43 +248,25 @@ export const DetailLanding = memo(function DetailLanding({
   const visibleAgentSessionCount =
     agentPage.agentKey === activeAgentKey ? agentPage.count : AGENT_SESSION_PAGE_SIZE;
 
-  const {
-    sortedSessions,
-    recentSessions,
-    totalMessages,
-    totalTokens,
-    totalCost,
-    costSource,
-    latestUpdatedAt,
-  } = useMemo(() => {
-    const sortedSessions = sessions.toSorted(
-      (a, b) => (b.time_updated || b.time_created || 0) - (a.time_updated || a.time_created || 0),
-    );
-    let totalMessages = 0;
-    let totalTokens = 0;
-    let totalCost = 0;
-    let hasEstimatedCost = false;
-    for (const session of sessions) {
-      totalMessages += session.stats.message_count;
-      totalTokens += getSessionTotalTokens(session.stats);
-      totalCost += session.stats.total_cost;
-      hasEstimatedCost ||= session.stats.cost_source === "estimated";
-    }
-    return {
-      sortedSessions,
-      recentSessions: sortedSessions.slice(0, 5),
-      totalMessages,
-      totalTokens,
-      totalCost,
-      costSource:
-        totalCost > 0
-          ? hasEstimatedCost
-            ? ("estimated" as const)
-            : ("recorded" as const)
-          : undefined,
-      latestUpdatedAt: sortedSessions[0]?.time_updated || sortedSessions[0]?.time_created,
-    };
-  }, [sessions]);
+  const { sortedSessions, recentSessions, totalMessages, totalTokens, latestUpdatedAt } =
+    useMemo(() => {
+      const sortedSessions = sessions.toSorted(
+        (a, b) => (b.time_updated || b.time_created || 0) - (a.time_updated || a.time_created || 0),
+      );
+      let totalMessages = 0;
+      let totalTokens = 0;
+      for (const session of sessions) {
+        totalMessages += session.stats.message_count;
+        totalTokens += getSessionTotalTokens(session.stats);
+      }
+      return {
+        sortedSessions,
+        recentSessions: sortedSessions.slice(0, 5),
+        totalMessages,
+        totalTokens,
+        latestUpdatedAt: sortedSessions[0]?.time_updated || sortedSessions[0]?.time_created,
+      };
+    }, [sessions]);
 
   if (type === "missing-agent") {
     const requestedPath = `/${attemptedAgentKey || "unknown"}${attemptedSessionId ? `/${attemptedSessionId}` : ""}`;
@@ -404,17 +378,19 @@ export const DetailLanding = memo(function DetailLanding({
   if (type === "global") {
     return (
       <div className="mx-auto max-w-4xl space-y-4">
-        <div className="grid gap-3 md:grid-cols-3">
+        <CollapsibleCard
+          id="landing-usage-summary"
+          title={t("Usage summary")}
+          bodyClassName="grid gap-3 p-4 md:grid-cols-3"
+        >
           <LandingCard label={t("Total Sessions")} value={formatNumber(sessions.length)} />
           <LandingCard label={t("Total Messages")} value={formatNumber(totalMessages)} />
           <LandingCard
             label={t("Latest Activity")}
             value={formatRelativeTime(latestUpdatedAt)}
-            hint={
-              latestUpdatedAt ? new Date(latestUpdatedAt).toLocaleString(getLocale()) : undefined
-            }
+            hint={latestUpdatedAt ? new Date(latestUpdatedAt).toLocaleString("en") : undefined}
           />
-        </div>
+        </CollapsibleCard>
 
         <AgentsPanel agentItems={agentItems} />
 
@@ -454,16 +430,15 @@ export const DetailLanding = memo(function DetailLanding({
         </div>
       </Panel>
 
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+      <CollapsibleCard
+        id="landing-usage-summary"
+        title={t("Usage summary")}
+        bodyClassName="grid gap-3 p-4 sm:grid-cols-3"
+      >
         <LandingCard label={t("Sessions")} value={formatNumber(sessions.length)} />
         <LandingCard label={t("Messages")} value={formatNumber(totalMessages)} />
         <LandingCard label={t("Tokens")} value={formatNumber(totalTokens)} />
-        <LandingCard
-          label={t("Total Cost")}
-          value={formatMoney(totalCost)}
-          hint={formatCostSource(costSource)}
-        />
-      </div>
+      </CollapsibleCard>
 
       <SessionListPanel
         title={t("Sessions")}

@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * The sub-sessions of one timeline row, rendered as indented rows under the
@@ -6,7 +5,7 @@ import { t } from "../../i18n/translate";
  */
 import type { SessionReference } from "@codesesh/contract";
 import { useMemo, useState } from "react";
-import { formatClockTime, formatInt, formatUsd } from "../../lib/format";
+import { formatClockTime, formatInt } from "../../lib/format";
 import {
   getTimelineChildPage,
   TIMELINE_CHILD_PAGE_SIZE,
@@ -29,8 +28,6 @@ export function TimelineChildPanel({
   row: TimelineRow;
   onOpen: (reference: SessionReference) => void;
 }) {
-  useLocale();
-
   const [pageOffset, setPageOffset] = useState(0);
   const page = useMemo(() => getTimelineChildPage(row, pageOffset), [pageOffset, row]);
 
@@ -72,19 +69,12 @@ export function TimelineChildPanel({
             <SmartTagChips tags={child.tags} limit={3} />
           </td>
           <td className={cn(CHILD_CELL_CLASS, "hidden md:table-cell")} />
-          <td
-            className={cn(
-              "console-mono row-start-1 col-start-2 block p-0 text-right text-xs whitespace-nowrap md:table-cell md:border-b md:border-[var(--console-border)] md:bg-[var(--console-bg)] md:py-2.5 md:pr-[18px] md:pl-3 md:align-middle",
-            )}
-          >
-            {formatUsd(child.cost)}
-          </td>
         </tr>
       ))}
       {page.hasPrevious || page.hasNext ? (
         <tr className="block md:table-row">
           <td
-            colSpan={5}
+            colSpan={4}
             className={cn(CHILD_CELL_CLASS, "block px-3.5 py-2 md:table-cell md:px-[18px]")}
           >
             <div className="flex items-center justify-end gap-2">

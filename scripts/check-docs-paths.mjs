@@ -14,7 +14,6 @@ export const ROOT_CHECKED_DOCUMENTS = [
   "AGENTS.md",
   "CONTEXT.md",
   "README.md",
-  "README_CN.md",
   "crates/codesesh-cli/README.md",
   "packages/contract/README.md",
   "tools/oxlint/anti-slop/POLICY.md",

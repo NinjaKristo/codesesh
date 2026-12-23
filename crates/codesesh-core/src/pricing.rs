@@ -13,7 +13,6 @@ mod tier;
 pub use controller::PricingController;
 pub use controller::PricingSnapshot;
 pub(crate) use dependencies::{PriceDependencies, capture_dependencies};
-pub use manager::MODELS_DEV_URL;
 pub(crate) use manager::PricingManager;
 pub(crate) use registry::Price;
 pub(crate) use tier::priced_model;

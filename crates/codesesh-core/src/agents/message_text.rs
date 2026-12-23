@@ -403,10 +403,13 @@ mod tests {
             ),
             ("visible\n<local-command-stdout>unclosed tail", "visible"),
             (
-                "<system-reminder中文>hidden</system-reminder>visible",
+                "<system-reminder\u{65e5}\u{672c}>hidden</system-reminder>visible",
                 "visible",
             ),
-            ("<command-args中文>visible</command-args>", "visible"),
+            (
+                "<command-args\u{65e5}\u{672c}>visible</command-args>",
+                "visible",
+            ),
             (
                 "<system-reminder_extra>visible",
                 "<system-reminder_extra>visible",

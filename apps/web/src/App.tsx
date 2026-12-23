@@ -1,5 +1,4 @@
 import { ScanStatusAnnouncement } from "./components/app/ScanStatusAnnouncement";
-import { useLocale } from "./hooks/useLocale";
 import { t } from "./i18n/translate";
 import {
   lazy,
@@ -22,7 +21,6 @@ import { useHasScanStatusIssue, useScanStatusPublisher } from "./hooks/useScanSt
 import { useSessionDetail } from "./hooks/useSessionDetail";
 import { useSessionSearch } from "./hooks/useSessionSearch";
 import { useBookmarks } from "./hooks/useBookmarks";
-import { useModelPricing } from "./hooks/useModelPricing";
 import { useSidebarModel } from "./hooks/useSidebarModel";
 import { useNodes } from "./hooks/useNodes";
 import { useSessionStore, type SessionProjectionMode } from "./hooks/useSessionStore";
@@ -54,8 +52,7 @@ import { TimeRangeControl } from "./components/app/TimeRangeControl";
 import { HubStatusNotice } from "./components/nodes/HubStatusNotice";
 import { sourceName } from "./components/nodes/SourceBadge";
 import { AppMainContent } from "./components/app/AppMainContent";
-import { PricingNotice } from "./components/app/PricingNotice";
-import type { PricingDrawerTab } from "./components/pricing/PricingDrawer";
+import { ThemeToggle } from "./components/app/ThemeToggle";
 import { findAgent } from "./lib/agents";
 import { toBookmarkView } from "./lib/bookmarks";
 import { getProjectIdentityKey, getProjectPath } from "./lib/projects";
@@ -71,7 +68,6 @@ import { useMobileScrollRestoration } from "./hooks/useMobileScrollRestoration";
 import { useSessionAliasDialog } from "./hooks/useSessionAliasDialog";
 import { APP_ROUTE_IDS } from "./lib/app-routes";
 import { buildLocalRecentResults, readSearchUrlState } from "./lib/search";
-import { formatTimeWindowLabel } from "./lib/scan-format";
 import { playSound } from "./lib/sound";
 import { cn } from "./lib/utils";
 
@@ -98,20 +94,10 @@ const MobileBottomNav = lazy(() =>
     default: module.MobileBottomNav,
   })),
 );
-const MobileUtilityMenu = lazy(() =>
-  import("./components/app/MobileUtilityMenu").then((module) => ({
-    default: module.MobileUtilityMenu,
-  })),
-);
 
 const NodePanel = lazy(() =>
   import("./components/nodes/NodePanel").then((module) => ({
     default: module.NodePanel,
-  })),
-);
-const PricingDrawer = lazy(() =>
-  import("./components/pricing/PricingDrawer").then((module) => ({
-    default: module.PricingDrawer,
   })),
 );
 const ScanStatusNotice = lazy(() =>
@@ -141,8 +127,6 @@ const CommandPalette = lazy(() =>
 );
 
 export default function App() {
-  useLocale();
-
   const navigate = useNavigate();
   const appConfig = useAppConfig();
   const timeWindowController = useTimeWindow(appConfig.config?.window);
@@ -203,33 +187,6 @@ export default function App() {
   const hasScanIssue = useHasScanStatusIssue();
   const hubEnabled = Boolean(appConfig.config?.hubEnabled);
   const [nodesPanelOpen, setNodesPanelOpen] = useState(false);
-  const modelPricing = useModelPricing(timeWindow, appConfig.config != null);
-  const pricingOverrides = modelPricing.overrides ?? [];
-  const pricingUnmatchedError = modelPricing.unmatched.status === "error";
-  const pricingOverridesError = modelPricing.overridesError;
-  const pricingError = pricingUnmatchedError || pricingOverridesError;
-  const unmatchedModelCount =
-    modelPricing.unmatched.status === "ready" ? modelPricing.unmatched.models.length : undefined;
-  const officialAvailableCount = pricingOverrides.filter(
-    (item) => item.officialPriceAvailable,
-  ).length;
-  const pricingAttentionCount =
-    (unmatchedModelCount ?? 0) +
-    pricingOverrides.filter((item) => item.officialPriceAvailable || item.targetMissing).length;
-  const pricingPending = modelPricing.unmatched.status === "pending" && !pricingError;
-  const retryPricing = useCallback(() => {
-    if (pricingUnmatchedError) modelPricing.retryUnmatched();
-    if (pricingOverridesError) modelPricing.retryOverrides();
-  }, [modelPricing, pricingOverridesError, pricingUnmatchedError]);
-  const [pricingDrawerOpen, setPricingDrawerOpen] = useState(false);
-  const [pricingDrawerMounted, setPricingDrawerMounted] = useState(false);
-  const [pricingDrawerTab, setPricingDrawerTab] = useState<PricingDrawerTab>("unmatched");
-  const [pricingNoticeDismissed, setPricingNoticeDismissed] = useState(false);
-  const openPricingDrawer = useCallback((tab: PricingDrawerTab) => {
-    setPricingDrawerTab(tab);
-    setPricingDrawerMounted(true);
-    setPricingDrawerOpen(true);
-  }, []);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [commandPaletteMounted, setCommandPaletteMounted] = useState(false);
@@ -335,10 +292,7 @@ export default function App() {
     [submitSearch],
   );
   const recentPaletteSessions = useMemo(
-    () =>
-      commandPaletteMounted
-        ? buildLocalRecentResults(sessionIndexes, {}, undefined).slice(0, 8)
-        : [],
+    () => (commandPaletteMounted ? buildLocalRecentResults(sessionIndexes, {}).slice(0, 8) : []),
     [commandPaletteMounted, sessionIndexes],
   );
   const clearSearchInput = useCallback(() => {
@@ -586,8 +540,6 @@ export default function App() {
   const overview = {
     window: loadedWindow,
     rangePreset: timeWindowController.preset ?? "all",
-    unmatchedModelCount,
-    onOpenPricing: () => openPricingDrawer("unmatched"),
   };
   const bookmarkActions = {
     isBookmarked: bookmarks.isSessionBookmarked,
@@ -810,18 +762,6 @@ export default function App() {
   const isDashboardOrSearch = viewState.mode === "root" || isSearchMode;
   const scanStatusVisible =
     appConfig.config != null && !hubEnabled && (isDashboardOrSearch || hasScanIssue);
-  const pricingNoticeVisible =
-    appConfig.config != null &&
-    !pricingNoticeDismissed &&
-    (pricingAttentionCount > 0 || pricingError);
-  const sidebarPricingTab: PricingDrawerTab = pricingUnmatchedError
-    ? "unmatched"
-    : pricingOverridesError
-      ? "overrides"
-      : (unmatchedModelCount ?? 0) === 0 &&
-          (officialAvailableCount > 0 || pricingOverrides.length > 0)
-        ? "overrides"
-        : "unmatched";
   const showSessionHeroSkeleton =
     !routeHeader.hero && sessionRouteActive && sessionPhase.kind === "loading";
   const intro = routeHeader.hero ? (
@@ -844,7 +784,7 @@ export default function App() {
     </div>
   ) : undefined;
   const hasFloatingNotices = Boolean(
-    scanStatusVisible || pricingNoticeVisible || hubEnabled || sessionLoadNotice || liveNotice,
+    scanStatusVisible || hubEnabled || sessionLoadNotice || liveNotice,
   );
   const floatingNotices = hasFloatingNotices ? (
     <>
@@ -860,19 +800,6 @@ export default function App() {
         <Suspense fallback={null}>
           <ScanStatusNotice visible issuesOnly={!isDashboardOrSearch} />
         </Suspense>
-      ) : null}
-      {pricingNoticeVisible ? (
-        <PricingNotice
-          visible
-          attentionCount={pricingAttentionCount}
-          unmatchedCount={unmatchedModelCount ?? 0}
-          officialAvailableCount={officialAvailableCount}
-          unmatchedError={pricingUnmatchedError}
-          overridesError={pricingOverridesError}
-          onRetry={retryPricing}
-          onOpenPricing={openPricingDrawer}
-          onDismiss={() => setPricingNoticeDismissed(true)}
-        />
       ) : null}
       {hubEnabled ? (
         <HubStatusNotice
@@ -977,10 +904,6 @@ export default function App() {
               commandPaletteOpen,
               hubEnabled,
               sessionCount,
-              pricingAttentionCount: pricingPending ? null : pricingAttentionCount,
-              pricingError,
-              theme,
-              soundEnabled,
               singleKeyShortcutsEnabled,
             }}
             actions={{
@@ -997,11 +920,8 @@ export default function App() {
               onRetryProjects: () => void retryProjects(),
               onRetryBookmarks: () => void refreshBookmarks(),
               onOpenSearch: openCommandPalette,
-              onOpenPricing: () => openPricingDrawer(sidebarPricingTab),
               onManageNodes: () => setNodesPanelOpen(true),
               onChangeTheme: setTheme,
-              onChangeSoundEnabled: setSoundEnabled,
-              onShowShortcuts: showShortcutHelp,
             }}
           />
 
@@ -1024,20 +944,19 @@ export default function App() {
               actions={headerActions}
               mobileUtility={
                 !sessionRouteActive && isMobileViewport ? (
-                  <Suspense fallback={<div aria-hidden="true" className="size-8 shrink-0" />}>
-                    <MobileUtilityMenu
-                      hubEnabled={hubEnabled}
-                      sessionCount={sessionCount}
-                      pricingAttentionCount={pricingPending ? null : pricingAttentionCount}
-                      pricingError={pricingError}
-                      onOpenPricing={() => openPricingDrawer(sidebarPricingTab)}
-                      onManageNodes={() => setNodesPanelOpen(true)}
-                      theme={theme}
-                      onChangeTheme={setTheme}
-                      soundEnabled={soundEnabled}
-                      onChangeSoundEnabled={setSoundEnabled}
-                    />
-                  </Suspense>
+                  <>
+                    {hubEnabled ? (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setNodesPanelOpen(true)}
+                        className="h-8 rounded-md px-2.5 text-xs text-[var(--console-text)] motion-hover hover:bg-[var(--console-surface-muted)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none"
+                      >
+                        {t("Sources")}
+                      </button>
+                    ) : null}
+                    <ThemeToggle onChangeTheme={setTheme} className="size-8" />
+                  </>
                 ) : undefined
               }
             />
@@ -1092,19 +1011,6 @@ export default function App() {
               <NodePanel onClose={() => setNodesPanelOpen(false)} />
             </Suspense>
           ) : null}
-          {pricingDrawerMounted ? (
-            <Suspense fallback={null}>
-              <PricingDrawer
-                open={pricingDrawerOpen}
-                onOpenChange={setPricingDrawerOpen}
-                initialTab={pricingDrawerTab}
-                agentCatalog={agentCatalog}
-                pricing={modelPricing}
-                scopeLabel={formatTimeWindowLabel(timeWindow)}
-                sessionCount={sessionCount}
-              />
-            </Suspense>
-          ) : null}
           {commandPaletteMounted ? (
             <Suspense fallback={null}>
               <CommandPalette
@@ -1126,6 +1032,8 @@ export default function App() {
                 onClose={() => setShortcutHelpOpen(false)}
                 singleKeyShortcutsEnabled={singleKeyShortcutsEnabled}
                 onChangeSingleKeyShortcutsEnabled={setSingleKeyShortcutsEnabled}
+                soundEnabled={soundEnabled}
+                onChangeSoundEnabled={setSoundEnabled}
               />
             </Suspense>
           ) : null}

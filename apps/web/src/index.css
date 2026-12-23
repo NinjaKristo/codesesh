@@ -290,6 +290,7 @@
     --console-sidebar-bg: #f1f0ec;
     --console-surface: #ffffff;
     --console-surface-muted: #f5f4f0;
+    --user-message-bg: #dedede;
     --console-surface-sunken: #f1f0ec;
     --console-sidebar-accent: #e7e5df;
 
@@ -321,17 +322,6 @@
        (#ffffff), 4.35:1 on --console-bg (#f9f8f5), and 4.01:1 on --console-sidebar-bg (#f1f0ec). */
     --focus-ring: #c94e1f;
 
-    /* Sidebar status card: a deep ember gradient with light text on top. */
-    --ember-from: #7a3a1d;
-    --ember-to: #a3552c;
-    --ember-fg: #ffffff;
-    --ember-muted: rgb(255 255 255 / 0.86);
-    --ember-glass: rgb(255 255 255 / 0.2);
-    --ember-glass-hover: rgb(255 255 255 / 0.3);
-    --ember-live: #8be6cf;
-    --ember-warning: #f5c451;
-    --ember-error: #ff8a8e;
-    --ember-offline: rgb(255 255 255 / 0.45);
 
     /* Positive */
     --positive: #1a7262;
@@ -466,6 +456,7 @@
     --console-sidebar-bg: #0b0b0d;
     --console-surface: #18181b;
     --console-surface-muted: #1e1e22;
+    --user-message-bg: #36363b;
     --console-surface-sunken: #0b0b0d;
     --console-sidebar-accent: #1e1e22;
 
@@ -490,8 +481,6 @@
     /* 6.85:1 on --console-surface (#18181b), 7.35:1 on --console-bg (#111113), 7.61:1 on --console-sidebar-bg (#0b0b0d). */
     --focus-ring: #ff7a45;
 
-    --ember-from: #3d1c0d;
-    --ember-to: #5e2f18;
 
     --positive: #4fd3b4;
     --positive-soft: #10251f;
@@ -1055,6 +1044,12 @@
   .motion-collapsible-inner {
     overflow: hidden;
     min-height: 0;
+  }
+
+  /* Card tooltips reach past the card, so clip only while it folds. */
+  .motion-collapsible-card[data-open] > .motion-collapsible-inner {
+    overflow: visible;
+    transition: overflow 0s linear var(--dur-base) allow-discrete;
   }
 
   .motion-chevron {

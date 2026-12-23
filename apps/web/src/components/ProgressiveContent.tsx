@@ -1,6 +1,5 @@
 import { buildHighlightPattern } from "../lib/search-highlight";
 import { formatNumber } from "../lib/format";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Copy } from "./ui/icons";
@@ -29,8 +28,6 @@ export function ContentRenderControls({
   total,
   unit,
 }: ContentRenderControlsProps) {
-  useLocale();
-
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -135,8 +132,6 @@ export function ProgressiveText({
   highlightQuery,
   children,
 }: ProgressiveTextProps) {
-  useLocale();
-
   const { budget, renderMore } = useProgressiveRenderBudget(text, initialBudget, {
     characters: text.length,
     lines: text.length + 1,

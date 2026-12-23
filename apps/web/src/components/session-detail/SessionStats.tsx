@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import type { SessionDetail } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
-import { formatCompact, formatInt, formatShare, formatUsd } from "../../lib/format";
+import { formatCompact, formatInt, formatShare } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { OverflowTooltip, OverflowTooltipGroup } from "../ui/overflow-tooltip";
 import type { SessionDetailToc } from "./toc";
@@ -85,8 +84,6 @@ export function SessionStats({
   actions?: ReactNode;
   className?: string;
 }) {
-  useLocale();
-
   const { stats } = session;
   const messageTotal = session.message_total ?? stats.message_count;
   const partial = session.messages.length < messageTotal;
@@ -134,12 +131,6 @@ export function SessionStats({
             value={formatCompact(tokens)}
             secondary={cacheHit ? `· ${cacheHit}` : undefined}
             tooltip={cacheHit ? t("Cache hit {0}", [cacheHit]) : undefined}
-            separated
-          />
-          <RibbonMetric
-            label={t("Cost")}
-            value={formatUsd(stats.total_cost)}
-            badge={stats.cost_source === "estimated" ? t("Estimated") : undefined}
             separated
           />
         </dl>

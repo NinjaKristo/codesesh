@@ -27,27 +27,6 @@ const labels = {
     update: "Update:",
     rerun: "Run the install command again",
   },
-  zh: {
-    method: "安装方式",
-    npm: "macOS / Linux / Windows · 需要 Node.js 22+",
-    curl: "macOS / Linux x64（glibc 2.35+）· 无需 Node.js",
-    brew: "macOS · 需要 Homebrew · 无需 Node.js",
-    scoop: "Windows x64 · 需要 Scoop · 无需 Node.js",
-    start: "安装后运行 {cmd}。更新前停止 CodeSesh，完成后重新启动。",
-    update: "更新：",
-    rerun: "再次运行安装命令",
-  },
-  ja: {
-    method: "インストール方法",
-    npm: "macOS / Linux / Windows · Node.js 22以降が必要",
-    curl: "macOS / Linux x64（glibc 2.35以降）· Node.js不要",
-    brew: "macOS · Homebrewが必要 · Node.js不要",
-    scoop: "Windows x64 · Scoopが必要 · Node.js不要",
-    start:
-      "インストール後、{cmd}を実行。更新前にCodeSeshを停止し、更新後に再起動してください。",
-    update: "更新：",
-    rerun: "インストールコマンドを再実行",
-  },
 }[locale];
 const [startBefore, startAfter] = labels.start.split("{cmd}");
 const methods = [

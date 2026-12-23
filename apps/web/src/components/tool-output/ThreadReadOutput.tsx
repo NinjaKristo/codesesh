@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { formatMessageDateTime, formatMessageIsoTime } from "../../lib/format";
 import { INITIAL_CONTENT_RENDER_BUDGETS } from "../../lib/content-render-budget";
@@ -108,7 +107,6 @@ export function ThreadReadOutput({
   content: ThreadReadToolOutputContent;
   highlightQuery?: string;
 }) {
-  useLocale();
   const [expanded, setExpanded] = useState<{
     source: ThreadReadToolOutputContent;
     count: number;

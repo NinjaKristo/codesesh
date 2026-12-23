@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * Screen 2a — the project timeline. Sessions are grouped by calendar day and
@@ -15,7 +14,7 @@ import {
   type SubSessionMode,
 } from "../../lib/session-timeline";
 import { ChevronLeft, ChevronRight } from "../ui/icons";
-import { Panel } from "../ui/panel";
+import { CollapsibleCard } from "../ui/collapsible-card";
 import { StickyHorizontalScroll } from "../ui/scroll-area";
 import { useRegisterMainScrollTrack } from "../app/MainScrollTrackContext";
 import { SubSessionModeSwitch } from "./SubSessionModeSwitch";
@@ -25,8 +24,7 @@ const COLUMNS = [
   { label: "Time", className: "w-14 pl-[18px]" },
   { label: "Session", className: "" },
   { label: "Tags", className: "" },
-  { label: "Sub-sessions", className: "w-24" },
-  { label: "Cost", className: "w-28 pr-[18px] text-right" },
+  { label: "Sub-sessions", className: "w-28 pr-[18px]" },
 ] as const;
 
 const PAGER_BUTTON_CLASS =
@@ -43,16 +41,10 @@ export function ProjectTimeline({
   agentCatalog: AgentCatalog;
   onOpenSession: (reference: SessionReference) => void;
 }) {
-  const locale = useLocale();
-
   const [mode, setMode] = useState<SubSessionMode>("collapsed");
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [pageOffset, setPageOffset] = useState(0);
-  const timeline = useMemo(
-    () => buildProjectTimeline(sessions),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, sessions],
-  );
+  const timeline = useMemo(() => buildProjectTimeline(sessions), [sessions]);
   const page = useMemo(() => getProjectTimelinePage(timeline, pageOffset), [pageOffset, timeline]);
   const paged = timeline.mainCount > TIMELINE_MAIN_PAGE_SIZE;
 
@@ -89,12 +81,13 @@ export function ProjectTimeline({
   useRegisterMainScrollTrack(trackConfig);
 
   return (
-    <Panel aria-label={t("{0} timeline", [projectName])} className="min-w-0 overflow-clip">
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-[var(--console-border)] px-[18px] py-2.5">
-        <h3 className="text-sm font-semibold text-[var(--console-text)]">{t("Timeline")}</h3>
-        <SubSessionModeSwitch mode={mode} onChange={setMode} />
-      </div>
-
+    <CollapsibleCard
+      id="project-timeline"
+      title={t("Timeline")}
+      label={t("{0} timeline", [projectName])}
+      meta={(open) => (open ? <SubSessionModeSwitch mode={mode} onChange={setMode} /> : null)}
+      className="overflow-clip"
+    >
       <StickyHorizontalScroll viewportClassName="overflow-hidden md:overflow-x-auto">
         <table className="block w-full border-separate border-spacing-0 text-[13px] md:table md:min-w-[680px]">
           <caption className="sr-only">{t("{0} timeline", [projectName])}</caption>
@@ -161,6 +154,6 @@ export function ProjectTimeline({
           ) : null}
         </div>
       ) : null}
-    </Panel>
+    </CollapsibleCard>
   );
 }

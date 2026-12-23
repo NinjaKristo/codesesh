@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { renderHighlightedText } from "../HighlightedText";
 import type { QuestionListItem } from "./types";
@@ -9,8 +8,6 @@ interface QuestionListOutputProps {
 }
 
 export function QuestionListOutput({ questions, highlightQuery }: QuestionListOutputProps) {
-  useLocale();
-
   return (
     <div className="space-y-3">
       {questions.map((question) => (

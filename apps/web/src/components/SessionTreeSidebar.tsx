@@ -9,7 +9,6 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import {
   getProjectIdentityKey,
@@ -405,15 +404,12 @@ export const SessionTreeSidebar = memo(function SessionTreeSidebar({
   projectDisplayNames,
   sourceLabel,
 }: SessionTreeSidebarProps) {
-  const locale = useLocale();
-
   const modelData = useMemo(
     () =>
       measureSessionTreeWork("SessionTreeSidebar:buildTreeModel", () =>
         buildSessionTreeModel(sessions, { groupByProject, projectDisplayNames, sourceLabel }),
       ),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, sessions, groupByProject, projectDisplayNames, sourceLabel],
+    [sessions, groupByProject, projectDisplayNames, sourceLabel],
   );
 
   const selectedSessionReference = selection?.reference ?? activeSessionReference;

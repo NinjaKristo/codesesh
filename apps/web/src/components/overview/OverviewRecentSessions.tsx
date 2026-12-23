@@ -1,15 +1,14 @@
 import { Link } from "react-router-dom";
 import type { DashboardRecentSession } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { findAgent, type AgentCatalog } from "../../lib/agents";
-import { formatInt, formatRelativeTime, formatUsd } from "../../lib/format";
+import { formatInt, formatRelativeTime } from "../../lib/format";
 import { getSessionHeadReferenceKey, sessionRoutePath } from "../../lib/session-indexes";
 import { getSessionDisplayTitle } from "../../lib/session-title";
 import { AgentIcon } from "../AgentIcon";
 import { SmartTagChips } from "../SmartTagChips";
 import { Bot, ChevronRight } from "../ui/icons";
-import { Panel } from "../ui/panel";
+import { CollapsibleCard } from "../ui/collapsible-card";
 
 const RECENT_LIMIT = 5;
 
@@ -27,21 +26,16 @@ export function OverviewRecentSessions({
   sessions: readonly DashboardRecentSession[];
   agentCatalog: AgentCatalog;
 }) {
-  useLocale();
-
   const visible = sessions.slice(0, RECENT_LIMIT);
   if (visible.length === 0) return null;
 
   return (
-    <Panel
-      role="region"
-      aria-label={t("Recent sessions")}
-      data-testid="overview-recent-sessions"
+    <CollapsibleCard
+      id="recent-sessions"
+      title={t("Recent sessions")}
+      testId="overview-recent-sessions"
       className="overflow-hidden"
     >
-      <div className="flex min-h-11 items-center gap-3 border-b border-[var(--console-border)] px-[18px] py-2">
-        <h3 className="text-sm font-semibold text-[var(--console-text)]">{t("Recent sessions")}</h3>
-      </div>
       <ul className="[&>li+li]:relative [&>li+li]:before:pointer-events-none [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-0 [&>li+li]:before:left-[46px] [&>li+li]:before:h-px [&>li+li]:before:bg-[var(--console-border)]">
         {visible.map((entry) => {
           const { session, reference } = entry;
@@ -83,9 +77,6 @@ export function OverviewRecentSessions({
                   <span className="hidden text-[11px] text-[var(--console-muted)] md:inline">
                     {t("{0} messages", [formatInt(session.stats.message_count)])}
                   </span>
-                  <span className="min-w-14 text-right font-medium text-[var(--console-text)]">
-                    {session.stats.total_cost > 0 ? formatUsd(session.stats.total_cost) : "—"}
-                  </span>
                 </div>
                 <ChevronRight
                   aria-hidden="true"
@@ -96,6 +87,6 @@ export function OverviewRecentSessions({
           );
         })}
       </ul>
-    </Panel>
+    </CollapsibleCard>
   );
 }

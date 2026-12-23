@@ -1,5 +1,4 @@
 import { SourceFilter } from "../nodes/SourceFilter";
-import { useLocale } from "../../hooks/useLocale";
 import { useNodes } from "../../hooks/useNodes";
 import { t } from "../../i18n/translate";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
@@ -10,7 +9,7 @@ import { AgentIcon } from "../AgentIcon";
 import { Panel } from "../ui/panel";
 import { ScrollFadeStrip } from "../ui/scroll-fade-strip";
 import { FilterChip } from "./FilterChip";
-import { COST_RANGE_OPTIONS } from "../../lib/search";
+import {} from "../../lib/search";
 import type { SearchFilterState, SearchProjectOption } from "./types";
 
 export const SEARCH_TOOL_OPTIONS = ["apply_patch", "bash", "read", "edit", "grep"] as const;
@@ -60,7 +59,6 @@ export function SearchFilterBar({
   filters: SearchFilterState;
   onChangeFilters: Dispatch<SetStateAction<SearchFilterState>>;
 }) {
-  useLocale();
   const nodes = useNodes();
 
   const activeCount = Object.values(filters).filter(Boolean).length;
@@ -168,23 +166,6 @@ export function SearchFilterBar({
               key={option.kind}
               active={filters.fileKind === option.kind}
               onClick={() => setFilter("fileKind", option.kind)}
-            >
-              {t(option.label)}
-            </FilterChip>
-          ))}
-        </FilterRow>
-        <FilterRow label={t("Cost Range")}>
-          <FilterChip
-            active={!filters.costRange}
-            onClick={() => onChangeFilters((current) => ({ ...current, costRange: undefined }))}
-          >
-            {t("Any Cost")}
-          </FilterChip>
-          {COST_RANGE_OPTIONS.map((option) => (
-            <FilterChip
-              key={option.id}
-              active={filters.costRange === option.id}
-              onClick={() => setFilter("costRange", option.id)}
             >
               {t(option.label)}
             </FilterChip>

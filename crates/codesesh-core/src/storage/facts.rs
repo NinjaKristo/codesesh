@@ -1,4 +1,6 @@
-use crate::model::{Message, MessagePart, MessageTokens, SessionHead, SessionReference};
+use crate::model::{
+    Message, MessagePart, MessageTokens, SessionHead, SessionReference, ToolPartStatus,
+};
 use anyhow::Result;
 use rusqlite::{Connection, params};
 use serde_json::{Map, Value, json};
@@ -509,21 +511,31 @@ pub fn insert_message_tools(
     index: i64,
     message: &Message,
 ) -> Result<()> {
+    let mut tools: BTreeMap<String, (i64, i64)> = BTreeMap::new();
     for part in &message.parts {
-        if let MessagePart::Tool { tool, .. } = part {
+        if let MessagePart::Tool { tool, state, .. } = part {
             let name = tool.trim().to_lowercase();
             if !name.is_empty() {
-                connection
-                    .prepare_cached("INSERT OR IGNORE INTO message_tools VALUES(?,?,?,?,?)")?
-                    .execute(params![
-                        reference.source_node_id,
-                        reference.agent_name,
-                        reference.session_id,
-                        index,
-                        name
-                    ])?;
+                let (calls, errors) = tools.entry(name).or_default();
+                *calls += 1;
+                *errors += i64::from(state.status == ToolPartStatus::Error);
             }
         }
+    }
+    for (name, (calls, errors)) in tools {
+        connection
+            .prepare_cached(
+                "INSERT OR REPLACE INTO message_tools(source_node_id,agent_name,session_id,message_index,tool_name,calls,errors) VALUES(?,?,?,?,?,?,?)",
+            )?
+            .execute(params![
+                reference.source_node_id,
+                reference.agent_name,
+                reference.session_id,
+                index,
+                name,
+                calls,
+                errors
+            ])?;
     }
     Ok(())
 }

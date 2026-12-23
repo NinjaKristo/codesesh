@@ -4,14 +4,12 @@ use std::{
         Arc, RwLock,
         atomic::{AtomicU64, Ordering},
     },
-    time::Duration,
 };
 
 use anyhow::{Result, anyhow};
 use serde_json::Value;
-use tokio::sync::Mutex;
 
-use super::{Pricing, PricingManager, manager::fetch_remote};
+use super::{Pricing, PricingManager};
 use crate::state::ModelPriceOverrideRecord;
 
 #[derive(Clone, Debug)]
@@ -23,7 +21,6 @@ pub struct PricingController {
 struct Inner {
     manager: RwLock<PricingManager>,
     generation: AtomicU64,
-    refresh: Mutex<()>,
 }
 
 #[derive(Clone, Debug)]
@@ -43,7 +40,6 @@ impl PricingController {
             inner: Arc::new(Inner {
                 generation: AtomicU64::new(manager.current().generation()),
                 manager: RwLock::new(manager),
-                refresh: Mutex::new(()),
             }),
         }
     }
@@ -90,40 +86,6 @@ impl PricingController {
             .write()
             .map_err(|_| anyhow!("pricing lock poisoned"))?
             .stage_remote(data))
-    }
-
-    pub async fn refresh_from(&self, url: &str, timeout: Duration, force: bool) -> Result<bool> {
-        let _refresh = self.inner.refresh.lock().await;
-        if !force {
-            let controller = self.clone();
-            let needed = tokio::task::spawn_blocking(move || -> Result<bool> {
-                Ok(controller
-                    .inner
-                    .manager
-                    .read()
-                    .map_err(|_| anyhow!("pricing lock poisoned"))?
-                    .needs_refresh())
-            })
-            .await??;
-            if !needed {
-                return Ok(false);
-            }
-        }
-        let data = fetch_remote(url, timeout).await?;
-        let controller = self.clone();
-        tokio::task::spawn_blocking(move || {
-            let mut manager = controller
-                .inner
-                .manager
-                .write()
-                .map_err(|_| anyhow!("pricing lock poisoned"))?;
-            anyhow::ensure!(
-                manager.stage_remote(&data),
-                "No model prices in the downloaded catalog"
-            );
-            controller.publish(&mut manager)
-        })
-        .await?
     }
 
     pub fn publish_pending(&self) -> Result<bool> {

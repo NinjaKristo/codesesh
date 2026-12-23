@@ -10,8 +10,6 @@ import type {
 
 export type BrowseBy = "agents" | "projects";
 
-export type CostRangeId = "paid" | "one_plus" | "ten_plus";
-
 export type SearchLoadState =
   | { status: "idle" }
   | { status: "loading" }
@@ -28,7 +26,6 @@ export interface SearchFilterState {
   tag?: SmartTag;
   tool?: string;
   fileKind?: FileActivityKind;
-  costRange?: CostRangeId;
 }
 
 export interface SearchProjectOption {

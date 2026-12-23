@@ -1,33 +1,24 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
- * Tokens per calendar day, stacked by kind, with the day's API value drawn as a
- * line on its own right-hand axis.
+ * Tokens per calendar day, stacked by kind. The card starts closed on every load.
  */
 import { useMemo, useRef, useState } from "react";
 import type { DashboardDailyBucket } from "@codesesh/contract";
-import { niceMax, smoothPath, type ChartPoint } from "../../lib/chart-scale";
-import { formatCompact, formatInt, formatMonthDay, formatUsd } from "../../lib/format";
+import { niceMax } from "../../lib/chart-scale";
+import { formatCompact, formatInt, formatMonthDay } from "../../lib/format";
 import { TOKEN_KINDS, bucketTokens } from "../../lib/token-usage";
 import { cn } from "../../lib/utils";
 import { ChartKeyboardList } from "../ui/chart-keyboard-list";
 import { ChartTooltip, type ChartTooltipPointer } from "../ui/chart-tooltip";
 import { EmptyState } from "../ui/empty-state";
 import { ActiveCalendarIllustration } from "../ui/tactile-icons";
-import { Panel } from "../ui/panel";
+import { CollapsibleCard } from "../ui/collapsible-card";
 
 const PLOT_HEIGHT = 240;
 const TICKS = [1, 0.75, 0.5, 0.25, 0];
 /** Above this many days the per-bar labels and weekday names collide. */
 const LABELLED_DAYS = 14;
 const MAX_DATE_TICKS = 7;
-
-function formatCostTick(value: number): string {
-  if (value === 0) return "$0";
-  if (value >= 1000) return `$${formatCompact(value)}`;
-  if (value >= 1) return `$${Number(value.toFixed(2))}`;
-  return `$${Number(value.toPrecision(2))}`;
-}
 
 function calendarDay(date: string): Date {
   const [year, month, day] = date.slice(0, 10).split("-").map(Number);
@@ -52,11 +43,9 @@ export function OverviewDailyTokens({
   daily: readonly DashboardDailyBucket[];
   onSelectDay?: (date: string) => void;
 }) {
-  const locale = useLocale();
   const hasActivity = (bucket: DashboardDailyBucket) =>
     bucket.sessions > 0 ||
     bucket.messages > 0 ||
-    bucket.cost > 0 ||
     bucket.input + bucket.output + bucket.cache_read + bucket.cache_create > 0;
   const [active, setActive] = useState<number | null>(null);
   const [pointer, setPointer] = useState<ChartTooltipPointer | null>(null);
@@ -65,11 +54,10 @@ export function OverviewDailyTokens({
   const chart = useMemo(() => {
     const totals = daily.map((bucket) => bucketTokens(bucket));
     const tokenMax = niceMax(Math.max(0, ...totals));
-    const costMax = niceMax(Math.max(0, ...daily.map((bucket) => bucket.cost)));
     const average = totals.length
       ? totals.reduce((sum, value) => sum + value, 0) / totals.length
       : 0;
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+    const weekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
     const days = daily.map((bucket) => {
       const date = calendarDay(bucket.date);
       return {
@@ -78,24 +66,18 @@ export function OverviewDailyTokens({
         weekend: date.getUTCDay() === 0 || date.getUTCDay() === 6,
       };
     });
-    const costPoints = daily.map((bucket, index): ChartPoint => [
-      index * 100 + 50,
-      PLOT_HEIGHT - (bucket.cost / costMax) * PLOT_HEIGHT,
-    ]);
     const itemLabels = daily.map((bucket, index) =>
-      t("{0}: {1} tokens, API value {2}, {3} sessions", [
+      t("{0}: {1} tokens, {2} sessions", [
         days[index]!.label,
         formatCompact(totals[index]!),
-        formatUsd(bucket.cost),
         formatInt(bucket.sessions),
       ]),
     );
-    return { totals, tokenMax, costMax, average, days, costPoints, itemLabels };
-  }, [daily, locale]);
+    return { totals, tokenMax, average, days, itemLabels };
+  }, [daily]);
 
   const count = daily.length;
   const labelled = count <= LABELLED_DAYS;
-  const hasCost = daily.some((bucket) => bucket.cost > 0);
   const ticks = dateTicks(count);
   const hovered = active === null ? undefined : daily[active];
   const minChartWidth =
@@ -106,25 +88,24 @@ export function OverviewDailyTokens({
         : undefined;
 
   return (
-    <Panel role="region" aria-label={t("Daily tokens")} className="relative">
-      <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--console-border)] px-[18px] py-2.5">
-        <h3 className="text-sm font-semibold text-[var(--console-text)]">{t("Daily tokens")}</h3>
-        <ul className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-[var(--console-muted)]">
-          {TOKEN_KINDS.map((kind) => (
-            <li key={kind.key} className="flex items-center gap-1.5">
-              <span aria-hidden className={cn("size-2 rounded-[2px]", kind.swatch)} />
-              {t(kind.label)}
-            </li>
-          ))}
-          {hasCost ? (
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden className="h-0.5 w-3.5 rounded-full bg-[var(--console-text)]" />
-              {t("API value")}
-            </li>
-          ) : null}
-        </ul>
-      </div>
-
+    <CollapsibleCard
+      id="daily-tokens"
+      title={t("Daily tokens")}
+      defaultOpen={false}
+      remember={false}
+      meta={(open) =>
+        open ? (
+          <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-[var(--console-muted)]">
+            {TOKEN_KINDS.map((kind) => (
+              <li key={kind.key} className="flex items-center gap-1.5">
+                <span aria-hidden className={cn("size-2 rounded-[2px]", kind.swatch)} />
+                {t(kind.label)}
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
+    >
       <div className="px-[18px] pb-[18px]">
         {count === 0 ? (
           <div className="py-6">
@@ -146,7 +127,7 @@ export function OverviewDailyTokens({
             className="overflow-x-auto pt-6 pb-1"
           >
             <div
-              className="grid grid-cols-[44px_minmax(0,1fr)_48px] gap-x-2.5"
+              className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-2.5"
               style={minChartWidth ? { minWidth: minChartWidth } : undefined}
             >
               <div
@@ -265,38 +246,6 @@ export function OverviewDailyTokens({
                   </div>
                 ) : null}
 
-                {hasCost ? (
-                  <>
-                    <svg
-                      aria-hidden
-                      viewBox={`0 0 ${count * 100} ${PLOT_HEIGHT}`}
-                      preserveAspectRatio="none"
-                      className="pointer-events-none absolute inset-0 h-full w-full"
-                    >
-                      <path
-                        d={smoothPath(chart.costPoints)}
-                        fill="none"
-                        stroke="var(--console-text)"
-                        strokeWidth="1.75"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    </svg>
-                    {labelled
-                      ? daily.map((bucket, index) => (
-                          <span
-                            key={bucket.date}
-                            aria-hidden
-                            className="pointer-events-none absolute size-[9px] -translate-x-1/2 translate-y-1/2 rounded-full bg-[var(--console-surface)] shadow-[inset_0_0_0_2px_var(--console-text)]"
-                            style={{
-                              left: `${((index + 0.5) / count) * 100}%`,
-                              bottom: (bucket.cost / chart.costMax) * PLOT_HEIGHT,
-                            }}
-                          />
-                        ))
-                      : null}
-                  </>
-                ) : null}
-
                 <ChartKeyboardList
                   label={t("Daily tokens chart")}
                   itemLabels={chart.itemLabels}
@@ -333,23 +282,8 @@ export function OverviewDailyTokens({
                         <span className="ml-auto">{formatCompact(hovered[kind.key])}</span>
                       </div>
                     ))}
-                    <div className="mt-1.5 flex justify-between gap-6 border-t border-[var(--console-border)] pt-1.5">
-                      <span>{t("API value")}</span>
-                      <span>{formatUsd(hovered.cost)}</span>
-                    </div>
                   </ChartTooltip>
                 ) : null}
-              </div>
-
-              <div
-                aria-hidden
-                className="console-mono -mt-1.5 flex h-[252px] flex-col justify-between text-[10px] leading-3 text-[var(--console-muted)]"
-              >
-                {hasCost
-                  ? TICKS.map((ratio) => (
-                      <span key={ratio}>{formatCostTick(chart.costMax * ratio)}</span>
-                    ))
-                  : null}
               </div>
 
               <div aria-hidden className="col-start-2 flex pt-2 text-center">
@@ -390,7 +324,6 @@ export function OverviewDailyTokens({
                           {t(kind.label)}
                         </th>
                       ))}
-                      <th scope="col">{t("API value")}</th>
                       <th scope="col">{t("Sessions")}</th>
                     </tr>
                   </thead>
@@ -401,7 +334,6 @@ export function OverviewDailyTokens({
                         {TOKEN_KINDS.map((kind) => (
                           <td key={kind.key}>{formatInt(bucket[kind.key])}</td>
                         ))}
-                        <td>{formatUsd(bucket.cost)}</td>
                         <td>{formatInt(bucket.sessions)}</td>
                       </tr>
                     ))}
@@ -412,6 +344,6 @@ export function OverviewDailyTokens({
           </div>
         )}
       </div>
-    </Panel>
+    </CollapsibleCard>
   );
 }

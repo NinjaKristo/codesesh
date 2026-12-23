@@ -1,6 +1,5 @@
 import { NativeSelect } from "../ui/native-select";
 import { useNodes } from "../../hooks/useNodes";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 
 export function SourceFilter({
@@ -10,7 +9,6 @@ export function SourceFilter({
   value?: string;
   onChange: (value?: string) => void;
 }) {
-  useLocale();
   const nodes = useNodes();
   if (!nodes.data) return null;
   const sourceCount = (nodes.data.local ? 1 : 0) + nodes.data.nodes.length;

@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 
 /**
@@ -14,8 +13,6 @@ export function HiddenToolsFooter({
   hiddenTools: Array<{ label: string; count: number }>;
   onShowAll: () => void;
 }) {
-  useLocale();
-
   if (hiddenCount <= 0) return null;
 
   const detail = hiddenTools.map((tool) => `${tool.label} ${tool.count}`).join(" · ");

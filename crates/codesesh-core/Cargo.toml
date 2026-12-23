@@ -17,7 +17,6 @@ md5.workspace = true
 url.workspace = true
 uuid.workspace = true
 zstd.workspace = true
-reqwest.workspace = true
 ryu-js.workspace = true
 notify.workspace = true
 icu_collator.workspace = true

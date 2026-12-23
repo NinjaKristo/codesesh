@@ -1,36 +1,36 @@
-# CodeSesh 产品定义
+# CodeSesh product definition
 
-本文定义 CodeSesh 做什么、不做什么以及取舍依据。功能清单以 `README.md` 为准，术语以 `CONTEXT.md` 为准。
+This document defines what CodeSesh does, what it does not do, and how trade-offs are made. `README.md` is the authority on features; `CONTEXT.md` is the authority on terms.
 
-## 定位与用户
+## Positioning and users
 
-CodeSesh 只读本机（或多机自托管）AI 编码 Agent 的原生历史，归一为统一会话并在 Web UI 中浏览、搜索和统计，同时提供本地只读 CLI（`search` / `show` / `usage`）与 stdio MCP 接口用于检索、读取单会话历史与查看用量。它不改写 Agent 数据，也不代替 Agent 执行任务。目标用户是同时使用多个 AI 编码 Agent 的个人开发者；需要常驻或多机聚合的用户使用 Hub/Worker 模式。
+CodeSesh reads the native history of AI coding agents on this machine (or on several self-hosted machines), normalizes it into unified sessions, and lets users browse, search and analyze them in a Web UI. It also provides a local read-only CLI (`search` / `show` / `usage`) and a stdio MCP interface for searching, reading a single session's history and viewing usage. It does not rewrite Agent data or perform tasks for an Agent. The target user is an individual developer who uses several AI coding agents. Users who need an always-on service or multi-machine aggregation use Hub/Worker mode.
 
-## 核心任务
+## Core jobs
 
-新能力必须明确归入以下三项之一，否则不做：
+A new capability must clearly belong to one of these three, or it is not built:
 
-- **找回**：跨 Agent、跨项目定位某段对话（搜索、项目分组、文件活动、收藏）。
-- **看清**：核对用量、费用与工作内容（Dashboard、Token/成本、智能标签、收据）。
-- **复用**：把历史带回当前工作（完整回放、Markdown 复制、恢复命令、本地 CLI 检索与只读 MCP）。
+- **Find**: locate a conversation across Agents and projects (search, project groups, file activity, bookmarks).
+- **See**: check usage, cost and the content of the work (Dashboard, tokens/cost, smart tags, receipts).
+- **Reuse**: bring history back into current work (full replay, Markdown copy, resume commands, local CLI search and read-only MCP).
 
-## 目标与非目标
+## Goals and non-goals
 
-目标：零配置发现、数据留在用户手中（无账号与云端遥测）、忠实呈现来源（未知保持未知，区分记录值与估算值）、大历史可用（时间窗优先 + 后台可续传回填）、单机与 Hub/Worker 两种模式共用数据语义。
+Goals: zero-configuration discovery; data stays with the user (no account or cloud telemetry); faithful presentation of sources (unknown stays unknown, recorded values are distinguished from estimates); usable with large histories (time window first, resumable backfill in the background); standalone and Hub/Worker modes share the same data semantics.
 
-明确不做：
+Explicitly out of scope:
 
-- 团队协作、多用户、权限与账号体系，或官方云端同步。
-- 在 Worker 上远程执行命令或继续会话。
-- 多 Hub、多主复制或通用任务调度。
-- 修改、删除 Agent 原始历史。
-- 自动合并不同机器上的同一会话。
-- 对会话内容做 AI 总结、评分或推荐。
-- 以解析展示图片内容为目标（可省略二进制/base64，保留文本占位或引用）。
+- Team collaboration, multiple users, permissions and accounts, or official cloud sync.
+- Running commands or continuing sessions remotely on a Worker.
+- Multiple Hubs, multi-primary replication or general task scheduling.
+- Changing or deleting an Agent's original history.
+- Automatically merging the same session from different machines.
+- AI summaries, scores or recommendations of session content.
+- Parsing and showing image content as a goal (binary/base64 may be omitted, keeping a text placeholder or reference).
 
-## 取舍原则
+## Trade-off principles
 
-- **新增 Agent**：必须有真实格式样本，覆盖用量、工具与删除行为；能力不足在支持矩阵如实标注。
-- **模式互斥与保留**：同一数据目录只运行单机或 Hub/Worker 一种模式，切换时保留历史与用户状态。
-- **归档保留**：来源目录或 Agent 被移除后保留已采集会话，不静默清空历史。
-- **性能以实测为准**：见 [engineering/performance.md](./engineering/performance.md)；前端重依赖按路由懒加载。
+- **Adding an Agent**: requires real format samples that cover usage, tools and deletion behavior. State missing capabilities honestly in the support matrix.
+- **Exclusive modes, retained data**: one data directory runs either standalone or Hub/Worker mode. Switching keeps history and user state.
+- **Archive retention**: keep collected sessions after a source directory or Agent is removed; never silently clear history.
+- **Measure performance**: see [engineering/performance.md](./engineering/performance.md). Heavy frontend dependencies are lazy-loaded by route.

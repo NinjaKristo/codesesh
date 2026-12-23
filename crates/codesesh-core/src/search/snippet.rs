@@ -1,90 +1,81 @@
 use super::HighlightRange;
-use super::cjk::{contains_han, is_camel_boundary, is_han_char};
+use super::cjk::is_han_char;
 use super::parser::{QueryTerm, parse_terms};
 use regex::{Match, Regex, RegexBuilder};
 use std::collections::HashMap;
 
+/// Letters, digits and accents make up a word; everything else, `_` and `-` included, ends one.
+/// Han text has no word separators, so a Han character never extends its neighbour's word.
+const WORD: &str = r"[\p{Alphabetic}\p{N}\p{M}--\p{Han}]";
+const NOT_WORD: &str = r"[^[\p{Alphabetic}\p{N}\p{M}--\p{Han}]]";
+
+/// Terminal colour codes end in a letter that would otherwise stick to the word they colour.
+const COLOUR_CODE: &str = r"\x1b\[[0-9;]*[A-Za-z]";
+
+/// Finds one query term in text: whole words only, unless a `*` opens the word up.
 #[derive(Clone)]
-struct TermMatcher {
-    quoted: bool,
-    has_han: bool,
-    starts_alnum: bool,
-    ends_alnum: bool,
+pub(super) struct TermMatcher {
     pattern: Regex,
 }
 
 impl TermMatcher {
-    fn new(term: &QueryTerm) -> Option<Self> {
-        let pattern = RegexBuilder::new(&regex::escape(&term.text))
+    pub(super) fn new(term: &QueryTerm) -> Option<Self> {
+        let mut body = String::new();
+        let mut after_space = false;
+        for ch in term.text.chars() {
+            if ch.is_whitespace() {
+                if !after_space {
+                    body.push_str(r"\s+");
+                }
+                after_space = true;
+                continue;
+            }
+            after_space = false;
+            if ch == '*' && !term.quoted {
+                body.push_str(&format!("(?:{WORD}|_)*"));
+            } else {
+                body.push_str(&regex::escape(ch.encode_utf8(&mut [0; 4])));
+            }
+        }
+        let bounded = |ch: Option<char>| {
+            ch.is_some_and(|ch| {
+                (ch.is_alphanumeric() && !is_han_char(ch)) || (ch == '*' && !term.quoted)
+            })
+        };
+        let before = if bounded(term.text.chars().next()) {
+            format!("(?:^|{NOT_WORD}|{COLOUR_CODE})")
+        } else {
+            String::new()
+        };
+        let after = if bounded(term.text.chars().next_back()) {
+            format!("(?:$|{NOT_WORD})")
+        } else {
+            String::new()
+        };
+        let pattern = RegexBuilder::new(&format!("{before}({body}){after}"))
             .case_insensitive(true)
-            .unicode(!term.text.is_ascii())
             .build()
             .ok()?;
-        let has_han = contains_han(&term.text);
-        let starts_alnum = term.text.chars().next().is_some_and(char::is_alphanumeric);
-        let ends_alnum = term.text.chars().last().is_some_and(char::is_alphanumeric);
-        Some(Self {
-            quoted: term.quoted,
-            has_han,
-            starts_alnum,
-            ends_alnum,
-            pattern,
-        })
-    }
-
-    fn accepts_match(&self, text: &str, hit: Match<'_>) -> bool {
-        if self.has_han {
-            return true;
-        }
-        if self.starts_alnum
-            && let Some(prev) = text[..hit.start()].chars().next_back()
-            && prev.is_alphanumeric()
-            && !is_han_char(prev)
-        {
-            if self.quoted {
-                return false;
-            }
-            let mut rest = text[hit.start()..].chars();
-            let curr = rest.next();
-            let next = rest.next();
-            let camel = prev.is_ascii()
-                && curr.is_some_and(|c| c.is_ascii())
-                && is_camel_boundary(
-                    prev as u8,
-                    curr.unwrap() as u8,
-                    next.filter(|c| c.is_ascii()).map(|c| c as u8),
-                );
-            if !camel {
-                return false;
-            }
-        }
-        if self.quoted
-            && self.ends_alnum
-            && let Some(next) = text[hit.end()..].chars().next()
-            && next.is_alphanumeric()
-            && !is_han_char(next)
-        {
-            return false;
-        }
-        true
+        Some(Self { pattern })
     }
 
     fn matches_in<'a>(&self, text: &'a str) -> impl Iterator<Item = Match<'a>> {
         let mut offset = 0;
         std::iter::from_fn(move || {
-            loop {
-                let hit = self.pattern.find_at(text, offset)?;
-                if self.accepts_match(text, hit) {
-                    offset = hit.end();
-                    return Some(hit);
-                }
-                offset = hit.start() + hit.as_str().chars().next()?.len_utf8();
+            if offset > text.len() {
+                return None;
             }
+            let hit = self.pattern.captures_at(text, offset)?.get(1)?;
+            offset = hit.end().max(offset + 1);
+            while !text.is_char_boundary(offset) {
+                offset += 1;
+            }
+            Some(hit)
         })
     }
 
-    fn is_match(&self, text: &str) -> bool {
-        self.matches_in(text).next().is_some()
+    pub(super) fn is_match(&self, text: &str) -> bool {
+        self.pattern.is_match(text)
     }
 }
 
@@ -123,7 +114,6 @@ impl Terms {
         self.groups.is_empty()
     }
 
-    #[cfg(test)]
     pub fn matches(&self, text: &str) -> bool {
         if self.groups.is_empty() {
             return true;

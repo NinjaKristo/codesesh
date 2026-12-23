@@ -1,42 +1,42 @@
-# CodeSesh Hub / Worker 设计与数据语义
+# CodeSesh Hub / Worker design and data semantics
 
-本文记录多机采集架构的数据语义、恢复边界与安全约束；具体命令、路由、表结构和协议类型以 `crates/codesesh-core/src/sync/`、`crates/codesesh-cli/src/worker/` 与 `crates/codesesh-cli/src/http/` 代码为准。操作步骤见 [guides/hub-worker.md](../guides/hub-worker.md)。
+This document records the data semantics, recovery boundaries and security constraints of multi-machine collection. For exact commands, routes, tables and protocol types, the code in `crates/codesesh-core/src/sync/`, `crates/codesesh-cli/src/worker/` and `crates/codesesh-cli/src/http/` is the authority. For steps, see [guides/hub-worker.md](../guides/hub-worker.md).
 
-## 角色边界与会话身份
+## Role boundaries and session identity
 
-- **严格分离**：Hub 只负责接收、持久保存、定价、搜索、统计、用户状态、节点管理与 Web UI，绝不运行采集器；Worker 只负责本机发现、解析、本地增量状态与 outbox 持久化、心跳和主动 HTTP(S) 批次上传，不运行查询服务、不建 FTS、不查价。
-- **同机采集**：Hub 所在机器的采集同样由独立 Worker 进程执行。同机 Worker 配对时使用 Hub 私有本机密钥的 HMAC 绑定 Hub 身份、配对令牌与上传流，验证后沿用保留的 `local` 来源节点身份（回环地址本身不证明同机）；同机 Worker 只读旧库建立增量基线，不重复导入旧历史。
-- **单机互斥**：同一来源身份及同一数据目录不能同时运行单机模式与 Hub/Worker，由进程锁防护。
-- **复合身份**：逻辑主键为 `(source_node_id, agent_name, source_session_id)`。机器名、IP、Hub URL、本机路径、标题与产品版本均不作为节点身份；丢失本地身份重新配对时不按机器名自动合并或冒认旧节点。来源节点存在、启用采集、在线、同步完成是四个独立状态。
+- **Strict separation**: the Hub only receives, persists, prices, searches, aggregates, keeps user state, manages nodes and serves the Web UI. It never runs a collector. A Worker only discovers and parses locally, persists incremental state and the outbox, sends heartbeats and uploads batches over HTTP(S). It runs no query service, builds no FTS and looks up no prices.
+- **Same-machine collection**: the Hub's machine is also collected by a separate Worker process. When pairing, a same-machine Worker uses an HMAC with the Hub's private local key to bind the Hub identity, pairing token and upload stream, and after verification keeps the reserved `local` source node identity (a loopback address alone does not prove same-machine). It reads the old database only to build an incremental baseline and does not import old history again.
+- **Exclusive with standalone**: one source identity and one data directory cannot run standalone mode and Hub/Worker together; process locks enforce this.
+- **Composite identity**: the logical primary key is `(source_node_id, agent_name, source_session_id)`. Machine name, IP, Hub URL, local path, title and product version are not node identity. Pairing again after losing the local identity does not merge with or claim an old node by machine name. Source node exists, collection enabled, online and sync complete are four independent states.
 
-## 数据所有权与归档语义
+## Data ownership and archive semantics
 
-- **Worker 拥有来源事实**：模型、提供商、消息、工具结果、Token、来源记录费用、时间、路径、来源标题与原始元数据。
-- **Hub 拥有派生与用户状态**：估算费用、搜索索引、统计汇总、书签、自定义标题（展示优先于来源标题）、项目分组与模型价格覆盖。重采集不得覆盖用户状态。
-- **归档保留**：来源文件消失、节点离线、凭证撤销或单次扫描未发现某会话，均不删除 Hub 已接收的历史。只有可证明完整性的有效内容替换才能修正解析结果，不能用读取失败或半份文件覆盖完整历史。
-- **项目隔离**：跨机器不按同名目录自动合并项目身份或会话。
+- **The Worker owns source facts**: model, provider, messages, tool results, tokens, source-recorded cost, times, paths, source titles and raw metadata.
+- **The Hub owns derived data and user state**: estimated cost, search indexes, aggregates, bookmarks, custom titles (shown in preference to source titles), project groups and model price overrides. A rescan must not overwrite user state.
+- **Archive retention**: a vanished source file, an offline node, revoked credentials or a session missing from one scan never deletes history the Hub already received. Only a valid replacement whose completeness can be proven may correct parsed results; a failed read or half a file must not overwrite full history.
+- **Project isolation**: project identities and sessions are not merged across machines because directory names match.
 
-## 上传协议、顺序与持久性
+## Upload protocol, ordering and durability
 
-- **Worker 持久化 outbox**：采集结果先事务写入本地 outbox 与采集 checkpoint，再按序号上传；仅在收到 Hub 持久提交确认（连续确认水位）后清理对应 outbox 项。第一版不设积压容量上限。
-- **Hub 接收事务与幂等**：Hub 在 `synchronous=FULL` 的单写者事务中同时校验上传流/批次序号、提交会话与派生索引并推进确认水位；旧流、过期序号和重复批次幂等处理或明确拒绝，不乱序应用。
-- **心跳与退避**：心跳只交换状态、兼容信息与控制指令，**不代表数据确认**。网络错误、5xx、429 与背压可退避重试；版本不兼容停止采集和上传、保留队列并低频重检；401/403 凭证撤销停止重试。
+- **Persistent Worker outbox**: collected results are first written to the local outbox and collection checkpoint in a transaction, then uploaded by sequence number. Outbox items are cleared only after the Hub confirms a durable commit (the contiguous acknowledged watermark). The first version sets no backlog limit.
+- **Hub transactions and idempotency**: in a single-writer transaction with `synchronous=FULL`, the Hub checks the upload stream/batch sequence, commits sessions and derived indexes, and advances the acknowledged watermark. Old streams, stale sequence numbers and duplicate batches are handled idempotently or rejected explicitly, never applied out of order.
+- **Heartbeats and backoff**: a heartbeat only exchanges state, compatibility information and control instructions and **does not acknowledge data**. Network errors, 5xx, 429 and backpressure are retried with backoff. An incompatible version stops collection and upload, keeps the queue and rechecks infrequently. 401/403 credential revocation stops retries.
 
-## 全量重采集与 Hub 恢复边界
+## Full rescans and Hub recovery boundaries
 
-- **全量不等于清库**：无论是解析修订触发还是 Hub 下发的全量重采集，都只更新或补充仍可读的来源数据，不删除已归档的历史。
-- **身份与数据代号分离**：`hub_id` 标识配对对象，`hub_data_epoch` 标识当前持久数据及确认水位所属的一代。普通重启不改变两者；重建库会轮换 `hub_data_epoch`，Worker 握手发现代号变化时暂停旧流，将旧 outbox 未确认项按确定顺序封装进新流后继续重扫，旧流请求一律拒绝。`hub_id` 变化必须重新配对。
-- **旧备份恢复限制**：受支持的备份恢复必须显式轮换 `hub_data_epoch`；仅直接覆盖数据库文件时，水位倒退检查只能提供部分检测，不能保证识别所有回滚。
-- **可恢复能力边界**：Hub 普通停机不丢已提交历史与未确认队列；Hub 丢库时只能恢复仍在来源日志或 Worker 未确认队列中的数据，均无副本则只能依赖备份；Worker 停机期间被上游清理的日志无法保证恢复。
+- **A full rescan does not clear the database**: whether triggered by a parser revision or by the Hub, it only updates or adds source data that is still readable and does not delete archived history.
+- **Identity is separate from data generation**: `hub_id` identifies the paired Hub; `hub_data_epoch` identifies the generation of its durable data and acknowledged watermarks. An ordinary restart changes neither. Rebuilding the database rotates `hub_data_epoch`. When a Worker's handshake finds a new generation, it pauses the old stream, repackages unacknowledged outbox items into a new stream in a fixed order, then continues with a rescan. Requests on the old stream are always rejected. A changed `hub_id` requires pairing again.
+- **Limits of restoring old backups**: a supported restore must explicitly rotate `hub_data_epoch`. If database files are simply overwritten, the watermark regression check detects only some cases and cannot guarantee every rollback is found.
+- **What can be recovered**: an ordinary Hub stop loses neither committed history nor the unacknowledged queue. If the Hub loses its database, only data still in source logs or a Worker's unacknowledged queue can be recovered; without either copy, only a backup helps. Logs cleaned upstream while a Worker was stopped cannot be guaranteed.
 
-## 配对与安全边界
+## Pairing and security boundaries
 
-- **一次性令牌**：高熵、短期、原子消费并创建独立节点凭证，支持限流与请求体上限；响应丢失时不得复用同一令牌签发多份有效凭证，也不得将明文长期秘密留在可重放响应缓存中。令牌通过交互或 stdin 传入，避免进入 shell 历史。
-- **最小权限凭证**：每个 Worker 仅能写入自己的来源、上报状态和领取自身任务，不能读取全局会话、修改用户状态或访问管理接口。Hub 仅存凭证摘要；认证头传递，撤销即时生效。
-- **网络与内容边界**：公网连接强制校验证书的 HTTPS，私有网络/本机允许 HTTP 但仍须配对。上传内容视为不可信数据：来源路径仅作字符串展示，绝不触发 Hub 读取本机同路径文件或执行远程命令；Worker 仅接受有限重采集控制指令。
-- **凭证复制冲突**：通过本地进程锁与 Hub 单一活动上传流约束拒绝并发冒用，复制机器须生成新身份重新配对。
+- **One-time token**: high entropy, short-lived, consumed atomically to create separate node credentials, with rate limits and a request body limit. If a response is lost, the same token must not issue several valid credentials, and long-lived plaintext secrets must not stay in a replayable response cache. Tokens are passed interactively or by stdin to stay out of shell history.
+- **Least-privilege credentials**: each Worker can only write its own source, report state and claim its own tasks. It cannot read all sessions, change user state or reach management endpoints. The Hub stores only credential digests. Credentials travel in the auth header, and revocation applies immediately.
+- **Network and content boundaries**: a Worker connects only to the local machine or a private network and refuses public addresses, over HTTP or HTTPS; pairing is always required. Uploaded content is untrusted: a source path is displayed only as a string and never makes the Hub read a local file with that path or run a remote command. A Worker accepts only a limited set of rescan instructions.
+- **Copied credentials**: a local process lock and the Hub's single active upload stream reject concurrent impersonation. A cloned machine must generate a new identity and pair again.
 
-## 旧单机数据迁移
+## Migrating old standalone data
 
-- 启动任何运行角色前必须先经过统一数据目录迁移检查（详见 [sqlite-storage.md](./sqlite-storage.md)），不因新目录为空而跳过检查。
-- 旧单机转 Hub 保留全部历史与用户状态并归属 `local`；旧单机转 Worker 可显式选择是否导入已有会话，不自动合并旧用户状态到远端 Hub；旧数据清理与是否导入分开决定，不默认删除未导入数据。
+- Before starting any role, the unified data directory migration check must run (see [sqlite-storage.md](./sqlite-storage.md)); an empty new directory does not skip it.
+- Turning an old standalone install into a Hub keeps all history and user state under `local`. Turning it into a Worker lets the user choose explicitly whether to import existing sessions; old user state is not merged into a remote Hub automatically. Cleaning old data and importing it are separate decisions, and data that was not imported is not deleted by default.

@@ -1,5 +1,4 @@
 import type { SessionMessagePaging } from "../hooks/useSessionDetail";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { ChevronDown, ChevronsUpDown, FileText, Search, X } from "./ui/icons";
 import { Collapsible } from "./ui/collapsible";
@@ -172,8 +171,6 @@ export function SessionDetail({
   childSessions = [],
   singleKeyShortcutsEnabled = true,
 }: SessionDetailProps) {
-  const locale = useLocale();
-
   const sessionAgentKey = session.reference.agentName;
   const sessionAgent = findAgent(agentCatalog, sessionAgentKey);
   const displayModel = useMemo(
@@ -186,8 +183,7 @@ export function SessionDetail({
         }),
       ),
 
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, session.file_activity, session.messages, sessionAgentKey],
+    [session.file_activity, session.messages, sessionAgentKey],
   );
   const { messages: messageModels, toc, fileChangeSummary } = displayModel;
   const sessionReference = formatSessionReference(session.reference);
@@ -205,8 +201,7 @@ export function SessionDetail({
         ),
       ),
 
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, displayModel, toc, filterState.excluded, searchingAll],
+    [displayModel, toc, filterState.excluded, searchingAll],
   );
   const { messages: filteredMessages, timelineEntries, visibleUnitCount } = selection;
   const childSessionById = useMemo(
@@ -725,8 +720,6 @@ export function SessionSummarySection({
   summary?: string;
   defaultExpanded?: boolean;
 }) {
-  useLocale();
-
   const content = typeof summary === "string" ? summary.trim() : "";
   const [expanded, setExpanded] = useState(defaultExpanded);
 

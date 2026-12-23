@@ -1,4 +1,4 @@
-import { useLocale } from "../../hooks/useLocale";
+import { cn } from "../../lib/utils";
 import { t } from "../../i18n/translate";
 import { memo, useEffect, useMemo, useState } from "react";
 import {
@@ -99,13 +99,10 @@ const PLAN_STATUS_META: Record<PlanPart["approval_status"], (typeof TOOL_STATUS_
   };
 
 function MessageMarkdown({ text, highlightQuery }: { text: string; highlightQuery?: string }) {
-  useLocale();
-
   return <MarkdownContent text={text} highlightQuery={highlightQuery} />;
 }
 
 function CopyMessageButton({ msg }: { msg: Message }) {
-  useLocale();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -168,8 +165,6 @@ export const MessageItem = memo(function MessageItem({
   highlightQuery?: string;
   childSessionById?: ReadonlyMap<string, SessionHead>;
 }) {
-  useLocale();
-
   const isUser = msg.role === "user";
   const isAbortMessage = isCodexTurnAbortedMessage(msg, sessionAgentKey);
   const messageAnchorId = isUser ? buildMessageTimelineAnchorId(messageIndex) : undefined;
@@ -224,7 +219,13 @@ export const MessageItem = memo(function MessageItem({
         >
           {isUser ? <UserRound className="size-3.5" /> : getAgentAvatar()}
         </span>
-        <div className="flex min-w-0 flex-col gap-2.5">
+        <div
+          data-testid={isUser ? "user-message-card" : undefined}
+          className={cn(
+            "flex min-w-0 flex-col gap-2.5",
+            isUser && "rounded-lg bg-[var(--user-message-bg)] px-4 pt-2 pb-3.5",
+          )}
+        >
           <div className="flex min-h-7 flex-wrap items-center gap-2 text-xs text-[var(--console-muted)]">
             <span className="text-[13px] font-semibold text-[var(--console-text)]">
               {roleLabel}
@@ -303,13 +304,12 @@ export const MessageItem = memo(function MessageItem({
                   anchorId={timelineAnchorId}
                   parts={block.parts}
                   highlightQuery={highlightQuery}
-                  bubble={isUser}
                 />
               );
             })
           )}
 
-          {!isUser && (msg.tokens || msg.cost) ? (
+          {!isUser && msg.tokens ? (
             <div className="flex flex-wrap gap-1.5">
               {msg.tokens?.input ? (
                 <span className="console-mono inline-flex h-5 items-center rounded-md bg-[var(--console-surface-muted)] px-[7px] text-[10px] text-[var(--console-muted)] font-medium">
@@ -326,12 +326,6 @@ export const MessageItem = memo(function MessageItem({
                   {t("REASONING")} {fmtTokens(msg.tokens.reasoning)}
                 </span>
               ) : null}
-              {msg.cost ? (
-                <span className="console-mono inline-flex h-5 items-center rounded-md bg-[var(--console-surface-muted)] px-[7px] text-[10px] text-[var(--console-muted)] font-medium">
-                  {msg.cost_source === "estimated" ? t("EST COST") : t("COST")} $
-                  {msg.cost.toFixed(4)}
-                </span>
-              ) : null}
             </div>
           ) : null}
         </div>
@@ -344,27 +338,15 @@ const MessageTextSection = memo(function MessageTextSection({
   anchorId,
   parts,
   highlightQuery,
-  bubble,
 }: {
   anchorId: string;
   parts: Array<{ text: string }>;
   highlightQuery?: string;
-  bubble: boolean;
 }) {
-  useLocale();
-
   const anchorRef = useTimelineAnchorRef(anchorId);
 
   return (
-    <div
-      ref={anchorRef}
-      id={anchorId}
-      className={
-        bubble
-          ? "max-w-[760px] scroll-mt-20 rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] px-4 py-3 shadow-[var(--shadow-raised)]"
-          : "max-w-[760px] scroll-mt-20"
-      }
-    >
+    <div ref={anchorRef} id={anchorId} className="max-w-[760px] scroll-mt-20">
       <div className="console-markdown text-[13px] leading-[1.75] text-[var(--console-text)]">
         {parts.map((part, index) => (
           <MessageMarkdown key={index} text={part.text} highlightQuery={highlightQuery} />
@@ -375,8 +357,6 @@ const MessageTextSection = memo(function MessageTextSection({
 });
 
 function AbortToolItem() {
-  useLocale();
-
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-start gap-2">
@@ -404,8 +384,6 @@ const ReasoningSection = memo(function ReasoningSection({
   parts: ReasoningPart[];
   highlightQuery?: string;
 }) {
-  useLocale();
-
   const [expanded, toggleExpanded] = useExpandedItem(buildReasoningItemKey(anchorId));
   const anchorRef = useTimelineAnchorRef(anchorId);
   const fullText = useMemo(
@@ -463,8 +441,6 @@ const ToolsSection = memo(function ToolsSection({
   baseDirectory: string;
   highlightQuery?: string;
 }) {
-  useLocale();
-
   return (
     <div className="space-y-2">
       <div className="space-y-2">
@@ -493,8 +469,6 @@ const PlansSection = memo(function PlansSection({
   parts: PlanPart[];
   highlightQuery?: string;
 }) {
-  useLocale();
-
   const anchorRef = useTimelineAnchorRef(anchorId);
 
   return (
@@ -520,14 +494,8 @@ const PlanItem = memo(function PlanItem({
   part: PlanPart;
   highlightQuery?: string;
 }) {
-  const locale = useLocale();
-
   const [expanded, toggleExpanded] = useExpandedItem(itemKey);
-  const display = useMemo(
-    () => buildCodexPlanDisplay(part),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, part],
-  );
+  const display = useMemo(() => buildCodexPlanDisplay(part), [part]);
   const statusMeta = PLAN_STATUS_META[display.approvalStatus];
   const StatusIcon = statusMeta.icon;
   const title = (
@@ -600,8 +568,6 @@ const ToolItem = memo(function ToolItem({
   baseDirectory?: string;
   highlightQuery?: string;
 }) {
-  const locale = useLocale();
-
   const [expanded, toggleExpanded] = useExpandedItem(itemKey);
   const anchorRef = useTimelineAnchorRef(anchorId);
   const state = useMemo(() => normalizeToolState(tool), [tool]);
@@ -612,8 +578,7 @@ const ToolItem = memo(function ToolItem({
         includeOutput: expanded,
       }),
 
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, baseDirectory, expanded, sessionAgentKey, state, tool],
+    [baseDirectory, expanded, sessionAgentKey, state, tool],
   );
   const inputPreviewText = useMemo(
     () =>

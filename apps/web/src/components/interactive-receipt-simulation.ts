@@ -1,4 +1,3 @@
-import { getLocale } from "../i18n/language";
 import { t } from "../i18n/translate";
 import { formatMessageDateTime } from "../lib/format";
 import {
@@ -95,12 +94,7 @@ function readReceiptMonoFamily(root: HTMLElement): string {
 }
 
 function formatCount(value?: number) {
-  return Math.round(value ?? 0).toLocaleString(getLocale());
-}
-
-function formatMoney(value?: number) {
-  if (value == null) return "—";
-  return value > 0 && value < 0.0001 ? "<$0.0001" : `$${value.toFixed(4)}`;
+  return Math.round(value ?? 0).toLocaleString("en");
 }
 
 function hashString(value: string) {
@@ -267,8 +261,7 @@ function drawTexture(
     ctx.fillStyle = palette.inkMuted;
     ctx.fillText(t("Usage"), 18, y);
     ctx.textAlign = "right";
-    ctx.fillText(t("Tokens"), 230, y);
-    ctx.fillText(t("Cost") + " (USD)", RECEIPT_WIDTH - 18, y);
+    ctx.fillText(t("Tokens"), RECEIPT_WIDTH - 18, y);
     ctx.textAlign = "left";
     y += 22;
     ctx.font = font("11px");
@@ -276,8 +269,7 @@ function drawTexture(
     for (const row of rows) {
       ctx.fillText(row.label, 18, y);
       ctx.textAlign = "right";
-      ctx.fillText(row.tokens == null ? "—" : formatCount(row.tokens), 230, y);
-      ctx.fillText(formatMoney(row.cost), RECEIPT_WIDTH - 18, y);
+      ctx.fillText(row.tokens == null ? "—" : formatCount(row.tokens), RECEIPT_WIDTH - 18, y);
       ctx.textAlign = "left";
       y += 20;
     }
@@ -299,15 +291,6 @@ function drawTexture(
     ctx.fillText(fitText(ctx, model.provider || payload.agent, RECEIPT_WIDTH - 36), 18, y);
     y += 20;
     drawRows(model.rows);
-    ctx.font = font("700 11px");
-    drawMonoLine(
-      ctx,
-      model.estimated ? t("Estimated subtotal") : t("Subtotal"),
-      formatMoney(model.cost),
-      y,
-      RECEIPT_WIDTH,
-    );
-    y += 10;
     divider();
   }
   ctx.font = font("700 12px");
@@ -317,24 +300,11 @@ function drawTexture(
   drawRows(payload.rows);
   ctx.font = font("700 12px");
   drawMonoLine(ctx, t("Total tokens"), formatCount(payload.totalTokens), y, RECEIPT_WIDTH);
-  y += 30;
-  ctx.font = font("700 15px");
-  drawMonoLine(
-    ctx,
-    payload.estimated ? t("Estimated cost") : t("TOTAL COST"),
-    formatMoney(payload.totalCost),
-    y,
-    RECEIPT_WIDTH,
-  );
   y += 24;
   ctx.font = font("10px");
   ctx.fillStyle = palette.inkMuted;
   ctx.fillText(t("Cache is included in input; counted once."), 18, y);
   y += 16;
-  if (payload.missingCosts) {
-    ctx.fillText(t("— Price breakdown unavailable"), 18, y);
-    y += 16;
-  }
   y += 8;
   divider();
   ctx.font = font("10px");

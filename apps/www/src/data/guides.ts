@@ -37,16 +37,6 @@ export const guides: Guide[] = [
         description:
           "Install CodeSesh on macOS, Linux, or Windows. Choose npm or a standalone binary, open local Claude Code and Codex history, and select a time range.",
       },
-      zh: {
-        title: "安装 CodeSesh，浏览本地 AI 编码会话",
-        description:
-          "在 macOS、Linux 或 Windows 上安装 CodeSesh。选择 npm 或独立可执行文件，查看 Claude Code、Codex 历史，并设置时间和项目范围。",
-      },
-      ja: {
-        title: "CodeSesh をインストールして AI コーディング履歴を見る",
-        description:
-          "macOS、Linux、Windows で CodeSesh を起動する手順。npm と単体バイナリの選び方、Claude Code や Codex の履歴、期間とプロジェクトの指定を説明します。",
-      },
     },
   },
   {
@@ -75,51 +65,6 @@ export const guides: Guide[] = [
             question: "Can CodeSesh recover deleted AI coding sessions?",
             answer:
               "No. CodeSesh is a read-only viewer and local search index. It keeps already-indexed records if a source disappears temporarily, but it cannot recover transcripts deleted before they were scanned.",
-          },
-        ],
-      },
-      zh: {
-        title: "AI 编码 Agent 历史会话路径对比与跨工具搜索",
-        description:
-          "对比常见 AI 编码工具的本地历史路径与原生恢复方式，解决忘记所用工具或跨仓库查找旧对话的问题，并用 CodeSesh 统一检索回放。",
-        faq: [
-          {
-            question: "不记得某次改动用的是哪个 AI 编码工具，怎么找回对话？",
-            answer:
-              "运行 npx codesesh --days 0，CodeSesh 会将本机受支持的多个 Agent 会话汇总到同一个可检索的本地 Web 界面，支持跨仓库搜索消息正文、命令输出和文件路径；单个工具的目录与恢复细节可查看对应专题指南。",
-          },
-          {
-            question: "为什么默认运行 npx codesesh 只看到最近几天的对话？",
-            answer:
-              "默认命令只展示最近 7 个本地日历日内活跃的会话，更早的历史会在后台继续扫描。运行 npx codesesh --days 0 或在界面切换时间范围为「全部」，即可查看所有历史。",
-          },
-          {
-            question: "CodeSesh 能恢复已经被删掉的会话记录吗？",
-            answer:
-              "不能。CodeSesh 是只读查看器和本地搜索索引，不会修改原始文件，也无法恢复在扫描前已被 Agent 删除的本地历史记录。",
-          },
-        ],
-      },
-      ja: {
-        title: "AI コーディングエージェント履歴の保存場所比較と横断検索",
-        description:
-          "主要 AI コーディングツールのローカル保存先と標準再開コマンドを比較し、ツールをまたいで過去の会話を CodeSesh で検索・再生する方法を整理します。",
-        faq: [
-          {
-            question:
-              "どの AI エージェントで作業したか覚えていない場合、どうやって履歴を探せますか？",
-            answer:
-              "npx codesesh --days 0 を実行すると、対応する複数のローカルエージェントの履歴を 1 つの Web UI に索引化し、リポジトリ横断で本文・ツール出力・ファイルパスを検索できます。個別ツールの詳細は各専用ガイドを参照してください。",
-          },
-          {
-            question: "npx codesesh で最近の会話しか表示されないのはなぜですか？",
-            answer:
-              "既定ではローカル日付で直近 7 日間に活動があった会話だけを表示し、古い履歴はバックグラウンドで取り込みます。npx codesesh --days 0 で起動するか、画面の期間を「全期間」に切り替えてください。",
-          },
-          {
-            question: "削除された AI コーディング履歴を CodeSesh で復元できますか？",
-            answer:
-              "できません。CodeSesh は読み取り専用のビューアーと検索インデックスです。スキャン前に元の保存先から削除されたファイルは復元できません。",
           },
         ],
       },
@@ -165,60 +110,6 @@ export const guides: Guide[] = [
           },
         ],
       },
-      zh: {
-        title: "Claude Code 历史会话查看与搜索：目录、恢复命令与成本",
-        description:
-          "查找 ~/.claude/projects/ 与 history.jsonl，按项目搜索和回放 Claude Code 历史会话、统计 Token 与估算成本，并一键复制 claude --resume 命令。",
-        faq: [
-          {
-            question: "Claude Code 的历史对话保存在本地哪里？",
-            answer:
-              "完整会话以 JSONL 文件保存在 ~/.claude/projects/<项目路径编码>/<session-id>.jsonl，子 Agent 记录在对应会话的 subagents/ 子目录下；终端输入历史则单独记录在 ~/.claude/history.jsonl。如果设置了 CLAUDE_CONFIG_DIR，根目录会替换为该路径。",
-          },
-          {
-            question: "如何在 Claude Code 中打开之前的会话？",
-            answer:
-              "在原项目目录运行 claude --continue（或 claude -c）可直接继续最近一次对话；运行 claude --resume 会打开交互式列表选择历史会话；已知会话 ID 时可运行 claude --resume <session-id>，也可以在对话内输入 /resume 切换。",
-          },
-          {
-            question: "history.jsonl 和 projects/*.jsonl 有什么区别？",
-            answer:
-              "~/.claude/history.jsonl 只保存用户输入过的提示词和基础索引，方便命令行回溯；完整的助手回复、工具调用、命令输出、思考过程和 Token 用量都保存在 ~/.claude/projects/ 下的会话 JSONL 文件中。",
-          },
-          {
-            question: "为什么较早的 Claude Code 会话不见了？",
-            answer:
-              "Claude Code 会按 ~/.claude/settings.json 中的 cleanupPeriodDays 自动清理旧的本地会话文件（默认 30 天）。此外，切换了工作目录或使用了不同的 CLAUDE_CONFIG_DIR 也会导致原生 --resume 列表看不到旧记录。",
-          },
-        ],
-      },
-      ja: {
-        title: "Claude Code 会話履歴の保存場所・再開・横断検索ガイド",
-        description:
-          "~/.claude/projects/ の JSONL ログをプロジェクト別に横断検索・再生し、トークン使用量と推定コストの確認、claude --resume での再開手順を解説します。",
-        faq: [
-          {
-            question: "Claude Code の会話履歴はどこに保存されていますか？",
-            answer:
-              "完全なセッション記録は ~/.claude/projects/<プロジェクトパス>/<session-id>.jsonl に保存され、サブエージェントの記録はその配下の subagents/ に置かれます。プロンプト入力履歴は ~/.claude/history.jsonl に分かれています。CLAUDE_CONFIG_DIR が設定されている場合はそのディレクトリが使われます。",
-          },
-          {
-            question: "Claude Code で以前のセッションを開くにはどうすればよいですか？",
-            answer:
-              "同じプロジェクトディレクトリで claude --continue（または claude -c）を実行すると直近の会話を再開できます。一覧から選ぶ場合は claude --resume、セッション ID がわかっている場合は claude --resume <session-id>、セッション中なら /resume を使います。",
-          },
-          {
-            question: "history.jsonl と projects/*.jsonl の違いは何ですか？",
-            answer:
-              "~/.claude/history.jsonl は入力プロンプトの履歴のみを記録します。応答本文、ツール呼び出し、実行結果、推論ステップ、トークン使用量を含む完全な記録は ~/.claude/projects/ 配下の JSONL ファイルに保存されます。",
-          },
-          {
-            question: "古い Claude Code セッションが見つからないのはなぜですか？",
-            answer:
-              "Claude Code は ~/.claude/settings.json の cleanupPeriodDays（既定では 30 日）を過ぎたローカル履歴を自動削除します。また、別の作業ディレクトリや異なる CLAUDE_CONFIG_DIR で起動していた場合も一覧に表示されません。",
-          },
-        ],
-      },
     },
   },
   {
@@ -261,60 +152,6 @@ export const guides: Guide[] = [
           },
         ],
       },
-      zh: {
-        title: "Codex CLI 历史对话查看：目录、归档与 codex resume",
-        description:
-          "快速找到 ~/.codex/sessions/ 与 archived_sessions 归档对话，掌握 codex resume 恢复命令，并用 CodeSesh 跨仓库搜索回放 Codex CLI 历史。",
-        faq: [
-          {
-            question: "Codex 的会话历史文件保存在哪个目录？",
-            answer:
-              "活跃会话以 rollout-*.jsonl 格式按日期存放在 ~/.codex/sessions/YYYY/MM/DD/，会话标题索引位于 ~/.codex/session_index.jsonl，归档会话位于 ~/.codex/archived_sessions/。如果设置了 CODEX_HOME，则以该目录替代 ~/.codex。",
-          },
-          {
-            question: "如何在命令行列出或恢复之前的 Codex 会话？",
-            answer:
-              "运行 codex resume 可打开交互式列表选择历史会话，运行 codex resume --last 直接回到最近一次会话，已知 ID 时可运行 codex resume <session-id>。",
-          },
-          {
-            question: "CodeSesh 会扫描 ~/.codex/archived_sessions/ 吗？",
-            answer:
-              "会。CodeSesh 默认同时扫描 ~/.codex/sessions/ 与 ~/.codex/archived_sessions/（设置了 CODEX_HOME 时为对应根目录），也支持读取压缩后的 rollout-*.jsonl.zst 归档，并在归档与压缩前后保持会话身份一致。",
-          },
-          {
-            question: "怎么跨项目全文搜索 Codex 历史对话？",
-            answer:
-              "运行 npx codesesh --agent codex --days 0。CodeSesh 会把本地所有 rollout-*.jsonl 建立 SQLite 索引，支持按关键词、命令输出和文件路径跨仓库检索，并可一键复制带目录上下文的 codex resume 命令。",
-          },
-        ],
-      },
-      ja: {
-        title: "Codex CLI 過去のセッション一覧・保存場所・再開コマンド",
-        description:
-          "~/.codex/sessions/ と archived_sessions の場所、codex resume での一覧・再開方法、CodeSesh によるリポジトリ横断検索をまとめて解説。",
-        faq: [
-          {
-            question: "Codex のセッション履歴はどこに保存されますか？",
-            answer:
-              "アクティブな履歴は ~/.codex/sessions/YYYY/MM/DD/ 配下に rollout-*.jsonl として保存され、タイトル索引は ~/.codex/session_index.jsonl、アーカイブ済みは ~/.codex/archived_sessions/ に置かれます。CODEX_HOME を設定している場合はそのルートが使われます。",
-          },
-          {
-            question: "CLI から過去の Codex セッションを一覧表示・再開するには？",
-            answer:
-              "codex resume で対話式ピッカーを開き、codex resume --last で直前のセッションに戻れます。セッション ID がある場合は codex resume <session-id> を直接実行します。",
-          },
-          {
-            question: "CodeSesh は ~/.codex/archived_sessions/ もスキャンしますか？",
-            answer:
-              "はい。CodeSesh は既定で ~/.codex/sessions/ と ~/.codex/archived_sessions/（CODEX_HOME 設定時はその配下）の両方をスキャンします。圧縮された rollout-*.jsonl.zst にも対応し、アーカイブや圧縮をまたいでもセッション識別を保持します。",
-          },
-          {
-            question: "複数リポジトリをまたいで Codex の履歴を検索するには？",
-            answer:
-              "npx codesesh --agent codex --days 0 を実行してください。ローカルの rollout-*.jsonl を SQLite に索引化し、プロンプト本文、コマンド出力、ファイルパスを横断検索でき、codex resume コマンドもそのままコピーできます。",
-          },
-        ],
-      },
     },
   },
   {
@@ -327,8 +164,6 @@ export const guides: Guide[] = [
       storagePath: "globalStorage/state.vscdb",
       nativeNote: {
         en: "Agents sidebar → Archived filter",
-        zh: "Agents 侧边栏 → Archived 筛选",
-        ja: "Agents サイドバー → Archived フィルター",
       },
       searchCommand: "npx codesesh --agent cursor --days 0",
     },
@@ -363,70 +198,6 @@ export const guides: Guide[] = [
             question: "Can I view Cursor history together with Claude Code and Codex?",
             answer:
               "Yes. Run npx codesesh --days 0 without the --agent flag to index Cursor alongside Claude Code, Codex, OpenCode, Gemini CLI, and all other supported local agents in one project-aware timeline.",
-          },
-        ],
-      },
-      zh: {
-        title: "Cursor 历史与归档对话搜索：state.vscdb 位置与查看指南",
-        description:
-          "查找 Cursor 在 macOS、Linux 与 Windows 上的历史和归档对话（state.vscdb），并用 CodeSesh 只读解析和跨项目搜索回放 Composer 会话。",
-        faq: [
-          {
-            question: "Cursor 的聊天和 Composer 历史保存在本地哪里？",
-            answer:
-              "Cursor 将对话记录保存在用户数据目录下的 globalStorage/state.vscdb 中：macOS 为 ~/Library/Application Support/Cursor/User，Linux 为 ~/.config/Cursor/User，Windows 为 %APPDATA%\\Cursor\\User。自定义目录可通过 CURSOR_DATA_PATH 指定。",
-          },
-          {
-            question: "Cursor 归档（Archived）的历史对话在哪里找？",
-            answer:
-              "归档后的对话会从 Cursor 默认活跃侧边栏隐藏；在编辑器的 Agents 侧边栏开启 Archived 筛选（部分版本通过归档图标进入）即可查看。CodeSesh 通过 npx codesesh --agent cursor --days 0 跨工作区检索 globalStorage/state.vscdb 中可读的会话记录；若 Cursor 将部分 Agent 对话以 JSONL 保存在 ~/.cursor/projects/<project>/agent-transcripts/ 下，也可以直接查阅该目录。",
-          },
-          {
-            question: "如何跨项目全文搜索 Cursor 的历史对话？",
-            answer:
-              "运行 npx codesesh --agent cursor --days 0。CodeSesh 会以只读模式解析 state.vscdb 中的 Composer 会话和工具调用，支持在本地 Web 界面跨仓库检索提示词、回复、工具输出和文件路径。",
-          },
-          {
-            question: "CodeSesh 会修改 Cursor 的 SQLite 数据库吗？",
-            answer:
-              "不会。CodeSesh 始终以只读模式打开 state.vscdb，并把搜索索引保存在独立的本地 SQLite 数据库中，绝不会改动 Cursor 原始文件。",
-          },
-          {
-            question: "可以把 Cursor 历史和 Claude Code、Codex 放一起查看吗？",
-            answer:
-              "可以。直接运行 npx codesesh --days 0，CodeSesh 会把 Cursor 与 Claude Code、Codex、OpenCode、Gemini CLI 等工具的记录按项目聚合到同一个界面中。",
-          },
-        ],
-      },
-      ja: {
-        title: "Cursor チャット履歴・アーカイブはどこ？state.vscdb の保存場所と検索",
-        description:
-          "Cursor でアーカイブしたチャットや Composer 履歴（state.vscdb）の保存場所と探し方を解説。CodeSesh でワークスペース横断検索・再生する手順も紹介します。",
-        faq: [
-          {
-            question: "Cursor のチャットや Composer の履歴はどこに保存されますか？",
-            answer:
-              "macOS では ~/Library/Application Support/Cursor/User、Linux では ~/.config/Cursor/User、Windows では %APPDATA%\\Cursor\\User 配下の globalStorage/state.vscdb に保存されます。独自パスを使う場合は CURSOR_DATA_PATH を設定します。",
-          },
-          {
-            question: "Cursor のアーカイブしたチャットはどこにありますか？",
-            answer:
-              "アーカイブした会話は通常のアクティブ一覧から非表示になります。Cursor 内では Agents サイドバーで Archived フィルターを有効にする（一部バージョンではアーカイブアイコンから開く）と表示できます。CodeSesh（npx codesesh --agent cursor --days 0）は globalStorage/state.vscdb から読み取れる履歴をワークスペース横断で検索でき、~/.cursor/projects/<project>/agent-transcripts/ に保存される JSONL 記録はディスク上で直接確認できます。",
-          },
-          {
-            question: "複数プロジェクトをまたいで Cursor の履歴を検索するには？",
-            answer:
-              "npx codesesh --agent cursor --days 0 を実行してください。state.vscdb を読み取り専用で解析し、すべてのワークスペースの会話本文、ツール出力、ファイルパスをローカル Web UI で横断検索できます。",
-          },
-          {
-            question: "CodeSesh は Cursor の state.vscdb を書き換えますか？",
-            answer:
-              "いいえ。CodeSesh は常に読み取り専用で state.vscdb を開き、検索インデックスは別のローカル SQLite ファイルに保存するため、Cursor の元データには一切変更を加えません。",
-          },
-          {
-            question: "Claude Code や Codex の履歴と一緒に閲覧できますか？",
-            answer:
-              "はい。--agent を指定せず npx codesesh --days 0 を実行すると、Cursor、Claude Code、Codex、OpenCode、Gemini CLI などの履歴を同じプロジェクトツリーに統合できます。",
           },
         ],
       },
@@ -472,60 +243,6 @@ export const guides: Guide[] = [
           },
         ],
       },
-      zh: {
-        title: "OpenCode 查看历史对话：会话列表、opencode.db 与恢复",
-        description:
-          "用 opencode session list 与 opencode -s 查看和恢复历史会话，定位 opencode.db 路径，并通过 CodeSesh 本地跨项目搜索与核对成本。",
-        faq: [
-          {
-            question: "OpenCode 的本地会话历史保存在哪里？",
-            answer:
-              "OpenCode 将会话、消息、工具调用、推理步骤与记录成本保存在 ~/.local/share/opencode/opencode.db（设置 XDG_DATA_HOME 时位于 $XDG_DATA_HOME/opencode/opencode.db），也可以通过 OPENCODE_DB 指定自定义路径。",
-          },
-          {
-            question: "如何在终端恢复之前的 OpenCode 会话？",
-            answer:
-              "在终端运行 opencode -s <session-id>。你可以先用 CodeSesh 跨仓库检索历史对话，再从会话详情页一键复制带工作目录上下文的恢复命令。",
-          },
-          {
-            question: "CodeSesh 支持 OpenCode V1 和 V2 数据库吗？",
-            answer:
-              "支持。CodeSesh 以只读模式兼容 OpenCode V1（session）、V2（session_v2 / session_message）以及正在从 V1 迁移到 V2 的数据库。",
-          },
-          {
-            question: "CodeSesh 能查看 OpenCode 的 Token 用量和费用吗？",
-            answer:
-              "可以。OpenCode 会在 opencode.db 中记录 Token 和成本信息，CodeSesh 会按项目、模型和日期汇总展示，并关联到完整会话回放。",
-          },
-        ],
-      },
-      ja: {
-        title: "OpenCode セッション一覧・履歴の場所と再開コマンド",
-        description:
-          "opencode session list・opencode -s での過去セッション一覧と再開手順、opencode.db の保存場所、CodeSesh による横断検索を解説。",
-        faq: [
-          {
-            question: "OpenCode のセッション履歴はどこに保存されますか？",
-            answer:
-              "~/.local/share/opencode/opencode.db（XDG_DATA_HOME 設定時は $XDG_DATA_HOME/opencode/opencode.db）に SQLite 形式で保存されます。OPENCODE_DB で任意のデータベースパスを指定することもできます。",
-          },
-          {
-            question: "過去の OpenCode セッションを CLI から再開するには？",
-            answer:
-              "ターミナルで opencode -s <session-id> を実行します。CodeSesh で履歴を検索したあと、詳細画面からディレクトリ情報付きの再開コマンドをそのままコピーできます。",
-          },
-          {
-            question: "OpenCode の V1 と V2 の両方のデータベースに対応していますか？",
-            answer:
-              "はい。V1（session）、V2（session_v2 / session_message）、および V1 から V2 へ移行途中のデータベースを読み取り専用でサポートしています。",
-          },
-          {
-            question: "OpenCode のトークン消費量や費用も確認できますか？",
-            answer:
-              "はい。opencode.db に記録されたトークン数とコストをプロジェクト・モデル・期間別に集計し、会話の再生画面とあわせて確認できます。",
-          },
-        ],
-      },
     },
   },
   {
@@ -568,60 +285,6 @@ export const guides: Guide[] = [
           },
         ],
       },
-      zh: {
-        title: "Gemini CLI 历史会话指南：存储路径、恢复命令与本地搜索",
-        description:
-          "定位 ~/.gemini/tmp/ 下的 Gemini CLI 对话记录，掌握 gemini --resume 恢复方法，并用 CodeSesh 跨项目搜索回放对话、工具调用和 Token 用量。",
-        faq: [
-          {
-            question: "Gemini CLI 的本地历史对话保存在哪里？",
-            answer:
-              "Gemini CLI 将对话记录以 JSON 和 JSONL 文件保存在 ~/.gemini/tmp/<project-hash>/chats/。如果设置了 GEMINI_CLI_HOME，则读取 $GEMINI_CLI_HOME/.gemini/tmp/。",
-          },
-          {
-            question: "如何在命令行恢复之前的 Gemini CLI 会话？",
-            answer:
-              "在原项目目录中运行 gemini --resume，或运行 gemini --resume <session-id> 直接恢复指定会话。在 CodeSesh 的会话详情页也可以直接复制恢复命令。",
-          },
-          {
-            question: "为什么 ~/.gemini/tmp/ 里的文件夹名是哈希值？",
-            answer:
-              "Gemini CLI 使用项目哈希而非可读的仓库名来区分目录。CodeSesh 会解析记录中的项目元数据，让你按真实项目名浏览和检索。",
-          },
-          {
-            question: "如何跨仓库全文搜索 Gemini CLI 历史会话？",
-            answer:
-              "运行 npx codesesh --agent gemini-cli --days 0。CodeSesh 会将 ~/.gemini/tmp/*/chats/ 下的记录建立本地 SQLite 索引，支持搜索提示词、工具输出、推理过程和文件路径。",
-          },
-        ],
-      },
-      ja: {
-        title: "Gemini CLI の会話履歴：保存場所・再開コマンド・検索ビューアー",
-        description:
-          "~/.gemini/tmp/ 配下の Gemini CLI ログの保存先、gemini --resume での再開手順、CodeSesh によるプロジェクト横断検索と再生方法を解説します。",
-        faq: [
-          {
-            question: "Gemini CLI の会話履歴はどこに保存されますか？",
-            answer:
-              "~/.gemini/tmp/<project-hash>/chats/ 配下に JSON / JSONL ファイルとして保存されます。GEMINI_CLI_HOME を設定している場合は $GEMINI_CLI_HOME/.gemini/tmp/ が参照されます。",
-          },
-          {
-            question: "過去の Gemini CLI セッションを再開するには？",
-            answer:
-              "プロジェクトディレクトリで gemini --resume を実行するか、セッション ID を指定して gemini --resume <session-id> を実行します。CodeSesh の詳細画面からも再開コマンドをコピーできます。",
-          },
-          {
-            question: "~/.gemini/tmp/ 配下のフォルダ名がハッシュ値なのはなぜですか？",
-            answer:
-              "Gemini CLI はリポジトリ名ではなくプロジェクトハッシュごとにチャットを分類するためです。CodeSesh がメタデータを解析し、わかりやすいプロジェクト単位に整理して表示します。",
-          },
-          {
-            question: "複数プロジェクトをまたいで Gemini CLI の履歴を検索するには？",
-            answer:
-              "npx codesesh --agent gemini-cli --days 0 を実行してください。~/.gemini/tmp/*/chats/ の記録をローカル SQLite に索引化し、本文、ツール出力、推論、ファイルパスを横断検索できます。",
-          },
-        ],
-      },
     },
   },
   {
@@ -634,16 +297,6 @@ export const guides: Guide[] = [
         title: "Access CodeSesh from another device on your LAN",
         description:
           "Open the CodeSesh Hub from localhost and another computer on your LAN. Configure the listening address, access token, fixed port, and firewall checks.",
-      },
-      zh: {
-        title: "让 CodeSesh 同时支持本机和局域网访问",
-        description:
-          "配置 CodeSesh Hub 的监听地址、访问令牌和固定端口，让本机与局域网内的其他电脑都能打开 Web 界面，并排查连接失败。",
-      },
-      ja: {
-        title: "CodeSesh を同じ LAN の別端末から開く",
-        description:
-          "CodeSesh Hub の待受アドレス、アクセストークン、固定ポートを設定し、同じ LAN の端末から Web 画面を開く手順と接続の確認方法を説明します。",
       },
     },
   },
@@ -675,50 +328,6 @@ export const guides: Guide[] = [
           },
         ],
       },
-      zh: {
-        title: "通过 Tailscale 和 MagicDNS 远程访问 CodeSesh Hub",
-        description:
-          "在 Tailscale 网络内的其他设备上访问 CodeSesh Hub。按需求选择显式多 --host 直连 MagicDNS，或用 tailscale serve 自动反代 HTTPS。",
-        faq: [
-          {
-            question: "多 --host 直连和 tailscale serve 反代应该怎么选？",
-            answer:
-              "希望保留现有本机（127.0.0.1）和局域网 Worker 不动，同时只开放指定地址，选逗号分隔的多 --host 直连。希望自动 HTTPS、免端口号且不暴露到局域网，选 tailscale serve 配合 --trust-proxy。",
-          },
-          {
-            question: "其他 Tailscale 机器上的 Worker 可以用 HTTP 连 Hub 吗？",
-            answer:
-              "可以。Worker 的 HTTP 地址检查允许回环、局域网私网以及 Tailscale 使用的 100.64.0.0/10 与 IPv6 ULA。如果 Hub 启用了 --trust-proxy 配合 tailscale serve，则本机和远端 Worker 都需要使用 https://<节点>.<tailnet>.ts.net。",
-          },
-          {
-            question: "已经在 Tailscale 内网里，为什么打开 Web 还需要 access_token？",
-            answer:
-              "CodeSesh 开启 --remote-access 时默认启用浏览器访问令牌，与底层网络无关，每次重启 Hub 都会生成新令牌（从 codesesh hub status 获取最新链接）。如果 Hub 仅在私有 tailnet 内可访问，可以同时传入 --no-auth 关闭浏览器令牌检查。",
-          },
-        ],
-      },
-      ja: {
-        title: "Tailscale と MagicDNS で CodeSesh Hub にリモートアクセスする",
-        description:
-          "Tailscale の別端末から CodeSesh Hub を開く 2 つの方法を解説します。複数の --host による直接待受と、tailscale serve を使った HTTPS リバースプロキシを用途別に選べます。",
-        faq: [
-          {
-            question: "複数の --host 指定と tailscale serve のどちらを選ぶべきですか？",
-            answer:
-              "本機の 127.0.0.1 や LAN 上の既存 Worker 設定を変えずに MagicDNS から開きたい場合は、カンマ区切りの --host を使います。自動 HTTPS、ポート番号なし、LAN への非公開を重視する場合は tailscale serve と --trust-proxy を使います。",
-          },
-          {
-            question: "別の Tailscale 端末の Worker は HTTP で Hub に接続できますか？",
-            answer:
-              "はい。Worker はループバックと LAN プライベート範囲に加え、Tailscale の 100.64.0.0/10 と IPv6 ULA での HTTP 接続を許可します。Hub が --trust-proxy と tailscale serve を使っている場合は、本機とリモート両方の Worker を https://<ノード>.<tailnet>.ts.net に向けます。",
-          },
-          {
-            question: "Tailscale 内でも access_token が必要なのはなぜですか？",
-            answer:
-              "CodeSesh は --remote-access を有効にすると既定で通信経路にかかわらずブラウザー用トークン認証を有効にし、Hub の再起動ごとに新しいトークンを発行します（最新リンクは codesesh hub status で確認）。プライベートな tailnet 内からのみ到達できる場合は、--remote-access に --no-auth を併用してブラウザー用トークンチェックを無効にできます。",
-          },
-        ],
-      },
     },
   },
   {
@@ -731,16 +340,6 @@ export const guides: Guide[] = [
         title: "Collect AI coding history from multiple computers",
         description:
           "Use a CodeSesh Hub and paired Workers to browse AI coding sessions from several computers. Connect a local Worker, pair a remote node, and check sync status.",
-      },
-      zh: {
-        title: "用 Hub 和 Worker 汇总多台电脑的 AI 编码历史",
-        description:
-          "用 CodeSesh Hub 统一浏览多台电脑的会话。了解 Hub 与 Worker 的分工，配对本机和远程节点，并检查同步状态与积压。",
-      },
-      ja: {
-        title: "複数のパソコンの AI コーディング履歴をまとめる",
-        description:
-          "CodeSesh Hub と Worker で複数端末の会話を一か所に集約します。役割の違い、ローカルとリモートのペアリング、同期状況の確認を説明します。",
       },
     },
   },
@@ -755,16 +354,6 @@ export const guides: Guide[] = [
         description:
           "Keep CodeSesh running after closing the terminal. Start, stop, inspect, and upgrade Hub and Worker background services, and locate startup and application logs.",
       },
-      zh: {
-        title: "让 CodeSesh Hub 和 Worker 在后台运行",
-        description:
-          "关闭终端后继续运行 CodeSesh。学习 Hub 和 Worker 后台服务的启动、停止、状态检查、配置更新、版本升级与日志排查。",
-      },
-      ja: {
-        title: "CodeSesh Hub と Worker をバックグラウンドで動かす",
-        description:
-          "ターミナルを閉じても CodeSesh を実行する方法。Hub と Worker の起動、停止、状態確認、設定変更、アップグレード、ログの場所を説明します。",
-      },
     },
   },
   {
@@ -778,16 +367,6 @@ export const guides: Guide[] = [
         title: "Track AI coding token usage and costs locally",
         description:
           "Review Claude Code, Codex, and multi-agent token usage by project, model, and date in CodeSesh. Understand recorded versus estimated cost, cache tokens, and provider bill differences.",
-      },
-      zh: {
-        title: "查看 AI 编码的 Token 用量和成本",
-        description:
-          "用 CodeSesh 按项目、模型和时间查看 Claude Code、Codex 等工具的 Token 用量，区分记录成本与估算成本，理解缓存 Token，以及统计与服务商账单的差异。",
-      },
-      ja: {
-        title: "AI コーディングのトークン消費量とコストを確認する",
-        description:
-          "Claude Code や Codex のトークン消費量と費用をプロジェクト・モデル・期間別にローカルで可視化。記録された費用と推定額、キャッシュトークン、請求書との差を説明します。",
       },
     },
   },
@@ -839,80 +418,6 @@ export const guideCopy = {
     quickOtherInstalls: "No Node? brew / curl / Scoop",
     copyShort: "Copy",
   },
-  zh: {
-    title: "CodeSesh 使用指南",
-    label: "使用指南",
-    description:
-      "从浏览本地 AI 编码历史，到连接多台电脑、理解用量，按实际使用场景了解 CodeSesh 的配置与操作。",
-    home: "首页",
-    updated: "更新于",
-    contents: "本文目录",
-    faq: "常见问题",
-    related: "相关指南",
-    all: "查看全部指南",
-    start: "开始在本机使用",
-    connect: "连接你的设备",
-    understand: "理解用量",
-    by: "作者：CodeSesh",
-    terminal: "终端",
-    copyFailed: "复制失败",
-    count: "{count} 篇指南",
-    countOne: "{count} 篇指南",
-    startHere: "从这里开始",
-    startBody: "一条命令启动，自动发现本机受支持的 Agent 历史。",
-    startComment: "在 http://localhost:4521 打开 Web UI",
-    readStart: "阅读入门指南",
-    categories: "指南分类",
-    breadcrumb: "面包屑",
-    read: "阅读",
-    ctaTitle: "在一个本地 Web 界面里搜索和回放历史会话",
-    ctaBody:
-      "MIT 开源、纯本地只读运行。一条命令按项目检索对话正文、工具调用、文件改动与 Token 成本。",
-    ctaPreview: "查看交互预览",
-    quickLabel: "速查",
-    quickPath: "存储路径",
-    quickNative: "原生查看",
-    quickSearch: "跨仓库搜索",
-    quickOtherInstalls: "无需 Node：brew / curl / Scoop",
-    copyShort: "复制",
-  },
-  ja: {
-    title: "CodeSesh の使い方",
-    label: "使い方",
-    description:
-      "ローカルの AI コーディング履歴の閲覧、複数端末の接続、使用量の確認まで。目的に合わせた CodeSesh の設定と操作を紹介します。",
-    home: "ホーム",
-    updated: "更新日",
-    contents: "目次",
-    faq: "よくある質問",
-    related: "関連ガイド",
-    all: "すべてのガイド",
-    start: "ローカルで使う",
-    connect: "端末を接続する",
-    understand: "使用量を知る",
-    by: "著者：CodeSesh",
-    terminal: "ターミナル",
-    copyFailed: "コピー失敗",
-    count: "{count} 件のガイド",
-    countOne: "{count} 件のガイド",
-    startHere: "ここから始める",
-    startBody: "コマンド一つで起動し、この端末にある対応エージェントの履歴を自動で見つけます。",
-    startComment: "http://localhost:4521 で Web UI を開きます",
-    readStart: "入門ガイドを読む",
-    categories: "ガイドの分類",
-    breadcrumb: "パンくずリスト",
-    read: "読む",
-    ctaTitle: "ローカルの会話履歴をひとつの Web UI で検索・再生",
-    ctaBody:
-      "MIT オープンソース・読み取り専用。コマンドひとつで会話本文、ツール出力、ファイル変更、トークン消費量を横断検索できます。",
-    ctaPreview: "デモ画面を見る",
-    quickLabel: "クイック参照",
-    quickPath: "保存先",
-    quickNative: "標準機能",
-    quickSearch: "横断検索",
-    quickOtherInstalls: "Node.js 不要：brew / curl / Scoop",
-    copyShort: "コピー",
-  },
 } satisfies Record<Locale, Record<string, string>>;
 
 export const guideCategories = [
@@ -929,8 +434,6 @@ export function guideCount(locale: Locale, count: number) {
 export function guideRoutes(slug = ""): Record<Locale, string> {
   return {
     en: `/guides/${slug ? `${slug}/` : ""}`,
-    zh: `/zh/guides/${slug ? `${slug}/` : ""}`,
-    ja: `/ja/guides/${slug ? `${slug}/` : ""}`,
   };
 }
 

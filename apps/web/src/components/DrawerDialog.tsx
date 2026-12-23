@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { playSound } from "../lib/sound";
 import { Dialog } from "@base-ui/react/dialog";
@@ -55,8 +54,6 @@ export function DrawerDialog({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  useLocale();
-
   const [bodyScrolled, setBodyScrolled] = useState(false);
   const prevOpenRef = useRef(false);
   const styles = VARIANT_STYLES[variant];

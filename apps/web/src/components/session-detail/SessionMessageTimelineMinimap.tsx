@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { useCallback, useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import type { SessionTimelineEntry, SessionTimelineEntryKind } from "./timeline";
@@ -27,8 +26,6 @@ export function SessionMessageTimelineMinimap({
   viewportRef,
   visibleWindow,
 }: SessionMessageTimelineMinimapProps) {
-  useLocale();
-
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<{ pointerId: number; grabOffset: number } | null>(null);
 

@@ -1,7 +1,6 @@
 import { Menu } from "../ui/popup-menu";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { buildResumeCommand } from "../../lib/build-resume-command";
 import { writeToClipboard } from "../../lib/clipboard";
@@ -34,7 +33,6 @@ export function SessionHeaderActions({
   resume: { resumeCommandPrefix: string | null; sessionId: string; directory?: string | null };
   resumeDescriptionId: string;
 }) {
-  useLocale();
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const resumeCommand = buildResumeCommand(resume);
 

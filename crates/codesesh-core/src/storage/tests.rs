@@ -6,7 +6,7 @@ pub(super) fn source(root: &Path, id: &str) -> ParsedSession {
     let path = root.join(format!("rollout-{id}.jsonl"));
     std::fs::write(&path, concat!(
             "{\"timestamp\":\"2026-09-01T10:00:00Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/fixture\"}}\n",
-            "{\"timestamp\":\"2026-09-01T10:00:01Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"text\":\"Fixture 中文 🔎\"}]}}\n"
+            "{\"timestamp\":\"2026-09-01T10:00:01Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"text\":\"Fixture \u{65e5}\u{672c} 🔎\"}]}}\n"
         )).unwrap();
     let detail =
         crate::agents::codex::parse(&path, &HashMap::new(), &crate::pricing::Pricing::bundled())
@@ -700,7 +700,7 @@ fn cancelled_backup_preserves_original_and_is_not_a_completed_backup() {
 fn schema38_migrates_in_place_to_schema39_and_rebuilds_fts() {
     let root = tempfile::tempdir().unwrap();
     let mut session = source(root.path(), "v38");
-    session.head.title = "Fix useAuth 数据库连接".into();
+    session.head.title = "Fix useAuth \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}".into();
     session.detail.head.title = session.head.title.clone();
     session.detail.messages[0].parts = vec![MessagePart::Text {
         text: "Investigate HTTPRequest and auth_token authentication".into(),
@@ -759,7 +759,12 @@ fn schema38_migrates_in_place_to_schema39_and_rebuilds_fts() {
             )
             .unwrap();
         assert_eq!(old_triggers, 0);
-        for query in ["auth", "request", "authenticat", "数据库"] {
+        for query in [
+            "auth",
+            "httprequest",
+            "authenticat*",
+            "\u{691c}\u{7d22}\u{6a5f}",
+        ] {
             let results = crate::search::search_sessions(db, query, &Default::default()).unwrap();
             assert_eq!(results.len(), 1, "query={query}");
         }
@@ -857,7 +862,7 @@ fn content_text_compresses_roundtrips_and_searches_with_fts_and_snippets() {
         body::pack("short").unwrap(),
         rusqlite::types::Value::Text(_)
     ));
-    let compressible = "compressible needle 数据库连接 ".repeat(40);
+    let compressible = "compressible needle \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a} ".repeat(40);
     let packed = body::pack(&compressible).unwrap();
     let rusqlite::types::Value::Blob(bytes) = packed else {
         panic!("expected compressible text to pack as zstd blob");
@@ -886,7 +891,7 @@ fn content_text_compresses_roundtrips_and_searches_with_fts_and_snippets() {
         .unwrap();
     assert_eq!(encoding, "blob");
 
-    for query in ["needle", "数据库连接"] {
+    for query in ["needle", "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}"] {
         let hits =
             crate::search::search_sessions(cache.connection(), query, &Default::default()).unwrap();
         assert_eq!(hits.len(), 1, "query={query}");
@@ -899,7 +904,7 @@ fn content_text_compresses_roundtrips_and_searches_with_fts_and_snippets() {
 
     // Rebuilding FTS must unpack compressed BLOB rows cleanly.
     cache.rebuild_search_indexes().unwrap();
-    for query in ["needle", "数据库连接"] {
+    for query in ["needle", "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}"] {
         let hits =
             crate::search::search_sessions(cache.connection(), query, &Default::default()).unwrap();
         assert_eq!(hits.len(), 1, "rebuilt query={query}");
@@ -953,7 +958,7 @@ fn content_text_compresses_roundtrips_and_searches_with_fts_and_snippets() {
 fn existing_uncompressed_content_text_is_compressed_in_place() {
     let root = tempfile::tempdir().unwrap();
     let mut session = source(root.path(), "migrate-content");
-    let long_text = "repeated searchable token 数据库 ".repeat(40);
+    let long_text = "repeated searchable token \u{691c}\u{7d22}\u{6a5f} ".repeat(40);
     let mut short_msg = session.detail.messages[0].clone();
     short_msg.id = "short-msg".into();
     short_msg.parts = vec![MessagePart::Text {
@@ -1510,4 +1515,37 @@ fn oversized_wal_truncates_within_journal_size_limit_after_checkpoint() {
         .pragma_query_value(None, "journal_size_limit", |row| row.get(0))
         .unwrap();
     assert_eq!(replaced_limit, WAL_JOURNAL_SIZE_LIMIT);
+}
+
+#[test]
+fn tool_calls_are_counted_and_backfilled_into_existing_caches() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    schema::ensure(&db, None).unwrap();
+    db.execute_batch(
+        r#"INSERT INTO sessions(agent_name,session_id,title,directory,project_identity_kind,project_identity_key,project_display_name,time_created,time_updated,activity_time,message_count,total_input_tokens,total_output_tokens,total_cost)
+             VALUES('codex','s1','t','/p','path','/p','p',100,200,200,1,0,0,0);
+           INSERT INTO messages(agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text,tool_metadata_json)
+             VALUES('codex','s1',0,'m','assistant',100,'[]','','[{"type":"tool","tool":"Bash","state":{"status":"completed"}},{"type":"tool","tool":"bash","state":{"status":"error"}},{"type":"tool","tool":"Read","state":{"status":"completed"}}]'),
+                   ('codex','s1',1,'n','assistant',100,'[]','','broken');
+           DROP INDEX idx_message_tools_calls;
+           ALTER TABLE message_tools DROP COLUMN calls;
+           ALTER TABLE message_tools DROP COLUMN errors;
+           DROP TABLE message_vocab; DROP TABLE session_title_vocab;
+           INSERT INTO message_tools VALUES('local','codex','s1',0,'bash');
+           DELETE FROM cache_meta WHERE key IN ('message_tool_calls_v1','search_vocabulary_v1');"#,
+    )
+    .unwrap();
+    schema::ensure(&db, None).unwrap();
+    let rows: Vec<(String, i64, i64)> = db
+        .prepare("SELECT tool_name,calls,errors FROM message_tools ORDER BY tool_name")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(rows, [("bash".into(), 2, 1), ("read".into(), 1, 0)]);
+    db.prepare("SELECT term FROM message_vocab")
+        .unwrap()
+        .exists([])
+        .unwrap();
 }

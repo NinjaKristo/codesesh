@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { CheckCircle2 } from "../ui/icons";
 
@@ -27,7 +26,6 @@ export function AppToasts({
   toasts?: readonly AppToastItem[];
   notices?: ReactNode;
 }) {
-  useLocale();
   const noticesRef = useRef<HTMLDivElement>(null);
   const visibleMessages = messages.filter((message): message is string => Boolean(message));
   const combinedToasts: AppToastItem[] = [

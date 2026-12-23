@@ -45,25 +45,23 @@ pub(super) async fn client(origin: &url::Url, headers: HeaderMap) -> Result<Clie
         .default_headers(headers)
         .timeout(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::none());
-    if origin.scheme() == "http" {
-        let host = origin
-            .host_str()
-            .context("Hub URL requires a host")?
-            .trim_matches(['[', ']']);
-        let addresses = tokio::time::timeout(
-            Duration::from_secs(5),
-            tokio::net::lookup_host((host, origin.port_or_known_default().unwrap())),
-        )
-        .await
-        .context("Timed out resolving the Hub address")??
-        .collect::<Vec<_>>();
-        ensure!(
-            !addresses.is_empty() && addresses.iter().all(|address| local_address(address.ip())),
-            "HTTP is allowed only for loopback, private LAN, or shared (100.64.0.0/10) addresses. Use HTTPS for a public Hub."
-        );
-        // Pin validated DNS results and bypass proxies so HTTP credentials stay on the selected local network.
-        builder = builder.no_proxy().resolve_to_addrs(host, &addresses);
-    }
+    let host = origin
+        .host_str()
+        .context("Hub URL requires a host")?
+        .trim_matches(['[', ']']);
+    let addresses = tokio::time::timeout(
+        Duration::from_secs(5),
+        tokio::net::lookup_host((host, origin.port_or_known_default().unwrap())),
+    )
+    .await
+    .context("Timed out resolving the Hub address")??
+    .collect::<Vec<_>>();
+    ensure!(
+        !addresses.is_empty() && addresses.iter().all(|address| local_address(address.ip())),
+        "Only Hubs on this machine, a private LAN, or shared (100.64.0.0/10) addresses are allowed."
+    );
+    // Pin validated DNS results and bypass proxies so credentials stay on the selected local network.
+    builder = builder.no_proxy().resolve_to_addrs(host, &addresses);
     Ok(builder.build()?)
 }
 
@@ -109,27 +107,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn public_http_is_rejected_before_credentials_are_sent() {
-        let origin = hub_url("http://8.8.8.8:4521").unwrap();
-        assert!(
-            client(&origin, HeaderMap::new())
-                .await
-                .unwrap_err()
-                .to_string()
-                .contains("Use HTTPS")
-        );
+    async fn public_hubs_are_rejected_before_credentials_are_sent() {
+        for origin in ["http://8.8.8.8:4521", "https://8.8.8.8"] {
+            assert!(
+                client(&hub_url(origin).unwrap(), HeaderMap::new())
+                    .await
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Only Hubs on this machine"),
+                "{origin}"
+            );
+        }
         assert!(
             client(&hub_url("http://localhost:4521").unwrap(), HeaderMap::new())
                 .await
                 .is_ok()
         );
         assert!(
-            client(
-                &hub_url("https://history.example.com").unwrap(),
-                HeaderMap::new()
-            )
-            .await
-            .is_ok()
+            client(&hub_url("https://localhost").unwrap(), HeaderMap::new())
+                .await
+                .is_ok()
         );
         for value in [
             "file:///tmp/hub",

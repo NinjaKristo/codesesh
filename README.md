@@ -15,13 +15,13 @@ You use several AI coding agents, and their sessions are scattered across your f
 
 ## Why CodeSesh?
 
-Each AI coding agent keeps its history in its own format and hidden directory. You can't search across them, compare costs, or get back to a conversation from three weeks ago.
+Each AI coding agent keeps its history in its own format and hidden directory. You can't search across them, compare how they work, or get back to a conversation from three weeks ago.
 
 CodeSesh does three jobs:
 
 ### Find
 
-- **Instant command palette & structured search.** Press `⌘K` / `Ctrl+K` to search live over the current view (with a preview pane on wide screens, quick access to bookmarked sessions, and quick navigation), or expand to full-page structured search to filter titles, messages, tool output, and file paths by agent, project, smart tag, tool, file activity, and cost. Chinese substrings and code identifier parts match, message results open at the first hit, and browser Back returns to your results from full-page search
+- **Instant command palette & structured search.** Press `⌘K` / `Ctrl+K` to search live over the current view (with a preview pane on wide screens, quick access to bookmarked sessions, and quick navigation), or expand to full-page structured search to filter titles, messages, tool output, and file paths by agent, project, smart tag, tool, and file activity. A plain word matches that whole word only, `"exact phrase"` matches words in that order, and `*` is a wildcard (`auth*`, `*auth*`). CJK substrings match, message results open at the first hit, and browser Back returns to your results from full-page search
 - **Projects.** Group sessions by repository identity across agents, with subagent sessions nested under their parent
 - **File activity.** Jump to files that were read, edited, created, deleted, or moved, and find the sessions that touched them
 - **Bookmarks and aliases.** Pin important sessions in the sidebar, open bookmarked sessions from the sidebar or command palette, and give them names that carry through search and activity views
@@ -29,9 +29,8 @@ CodeSesh does three jobs:
 
 ### See
 
-- **Dashboard.** Summary KPIs, recent sessions, daily token activity, model and agent breakdowns, work types (smart tags), and active hours for the selected range
-- **Tokens and cost.** Token totals, cache tokens, recorded costs, and model-based estimates, always labeled as recorded or estimated
-- **Model pricing rules.** Map model aliases to catalog prices or set USD rates per million tokens, including free models. Recalculate cached estimates in standalone or Hub mode without rescanning source history
+- **Dashboard.** Collapsible cards for usage totals, recent sessions, model and agent breakdowns, work types with a tool-call comparison between agents, active hours, and daily tokens for the selected range
+- **Tokens.** Token totals and cache tokens per session, model, agent, and project. The web UI shows no prices or costs
 - **Smart tags.** Sessions labeled as bugfix, refactoring, feature work, testing, docs, planning, git, build/deploy, or exploration
 - **Session receipts.** Usage by model and token category, exportable as a PNG
 
@@ -42,7 +41,7 @@ CodeSesh does three jobs:
 - **Resume commands.** Copy worktree-aware resume commands for supported agents, with the source machine shown
 - **Local CLI & read-only MCP server.** Query local sessions, transcripts, usage reports, and file history from the terminal (`codesesh search`, `codesesh show`, `codesesh usage`) or expose them read-only to MCP-compatible coding agents (`codesesh mcp`)
 
-**Under the hood:** zero configuration, local by default (no account or telemetry), live refresh, an SQLite cache with resumable history indexing, keyboard navigation, light and dark themes, and an English, Simplified Chinese, and Japanese UI.
+**Under the hood:** zero configuration, local by default (no account or telemetry), live refresh, an SQLite cache with resumable history indexing, keyboard navigation, and light and dark themes.
 
 ---
 
@@ -381,9 +380,7 @@ listener directly. The printed and automatically opened startup URL uses `--publ
 Using `--remote-access` without either TLS option still starts on a non-loopback address and prints
 a warning that the transport is unencrypted.
 
-Model estimates use [models.dev](https://models.dev/api.json), cached in `~/.codesesh/models-dev-pricing.json` for 24 hours. Startup does not wait for the network. It uses cached prices, even expired ones, or bundled prices when no usable cache exists. Once the server is running, a background task downloads new prices when the cache is missing or expired, with a 10-second timeout, and checks again every 6 hours. `--json` runs use local prices and do not refresh them. Network failures keep the current prices.
-
-In the **Model pricing** drawer, select **Update models and prices** to download the catalog immediately. New models are searchable as soon as the catalog is published. The drawer shows when history is being repriced, including sessions that previously lacked a model price. It refreshes the unmatched list when that finishes. Existing pricing rules stay in effect.
+Model estimates use the prices bundled with this build, plus any rules you save through the local API. This build never downloads prices or contacts any outside service. To update bundled prices, update the source and rebuild.
 
 ---
 
@@ -391,15 +388,15 @@ In the **Model pricing** drawer, select **Update models and prices** to download
 
 Once CodeSesh is running, here's what you'll find:
 
-1. **Dashboard.** Start from summary KPIs, a compact recent sessions list, daily token activity, model and agent breakdowns, work types by smart tag, and active hours for the selected date range.
-2. **Instant command palette & structured search.** Press `⌘K` / `Ctrl+K` (or click Search in the sidebar) to open a floating command palette over the current view with live search, a wide-screen preview pane, quick access to bookmarked sessions, and quick navigation. Press `Shift+Enter` or expand to open full-page structured search with filters for agent, project, tag, tool, file activity, and cost.
+1. **Dashboard.** Start from summary KPIs, a compact recent sessions list, model and agent breakdowns, work types by smart tag, a comparison of tool calls between agents, active hours, and daily tokens for the selected date range. Click a card title to fold it; the browser remembers which cards are folded, except **Daily tokens**, which always starts closed.
+2. **Instant command palette & structured search.** Press `⌘K` / `Ctrl+K` (or click Search in the sidebar) to open a floating command palette over the current view with live search, a wide-screen preview pane, quick access to bookmarked sessions, and quick navigation. Press `Shift+Enter` or expand to open full-page structured search with filters for agent, project, tag, tool, and file activity. A plain word matches that whole word only, `"exact phrase"` matches words in that order, `*` is a wildcard (`auth*`, `*auth*`), and `OR` separates alternatives.
 3. **Projects.** Browse project-level totals, recent activity, agent mix, scoped dashboards, and sessions for a single repository or project identity.
-4. **Sidebar navigation & session tree.** Switch between Overview, Projects, and pinned bookmarks. On agent pages, the sidebar session tree groups sessions by project; on project pages, it shows that project's session tree. The footer separates source status from preferences and the **Pricing** trigger.
+4. **Sidebar navigation & session tree.** Switch between Overview, Projects, and pinned bookmarks. On agent pages, the sidebar session tree groups sessions by project; on project pages, it shows that project's session tree. The button beside the sidebar toggle switches between light and dark.
 5. **Time range control.** Filter the entire Web UI with rolling presets, all history, or a custom date range.
-6. **Session list.** Browse your sessions sorted by most recent. Each card shows the session title, working directory, message count, and total cost.
+6. **Session list.** Browse your sessions sorted by most recent. Each card shows the session title, working directory, and message count.
 7. **Session aliases, smart tags & bookmarks.** Rename sessions locally, see their intent from smart tags, pin important sessions in the sidebar, and jump to bookmarked sessions from the sidebar or command palette.
-8. **Session detail.** Click any session to open a full replay with a compact metrics strip (messages, tool calls, total tokens with cache-hit tooltip when available, and cost labeled when estimated), inline Markdown copy/export, a receipt PNG dialog, user messages, assistant responses with model labels, tool invocations, reasoning steps, tracked file activity, and agent resume command copy.
-9. **Keyboard shortcuts.** Open the shortcuts panel (`?`) to view keys for moving between sessions or results, jumping to the first or last item, and opening the command palette.
+8. **Session detail.** Click any session to open a full replay with a compact metrics strip (messages, tool calls, and total tokens with cache-hit tooltip when available), inline Markdown copy/export, a receipt PNG dialog, user messages, assistant responses with model labels, tool invocations, reasoning steps, tracked file activity, and agent resume command copy.
+9. **Keyboard shortcuts.** Open the shortcuts panel (`?`) to view keys for moving between sessions or results, jumping to the first or last item, and opening the command palette, to see the search syntax, and to turn interface sounds on or off.
 10. **Live updates.** New or changed local sessions appear in the Web UI automatically while the server is running.
 
 ---
@@ -580,4 +577,4 @@ Local databases, model prices, and logs now default to `~/.codesesh/` (`%USERPRO
 on Windows). On the first migration, stop older CodeSesh instances and confirm the terminal prompt.
 For non-interactive runs, pass `--migrate-data` after stopping older instances. Migration verifies data
 before removing old files and reports every retained path. Existing `CODESESH_STATE_DIR` and
-`CODESESH_LOG_DIR` overrides remain supported. See [data migration](docs/design/sqlite-storage.md#数据目录迁移).
+`CODESESH_LOG_DIR` overrides remain supported. See [data migration](docs/design/sqlite-storage.md#data-directory-migration).

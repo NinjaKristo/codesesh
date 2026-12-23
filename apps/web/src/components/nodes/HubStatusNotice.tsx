@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { useNodeClock, useNodes } from "../../hooks/useNodes";
 import { t } from "../../i18n/translate";
 import { cn } from "../../lib/utils";
@@ -15,7 +14,6 @@ export function HubStatusNotice({
   sidebarCollapsed: boolean;
   onManage: () => void;
 }) {
-  useLocale();
   const nodes = useNodes();
   const now = useNodeClock();
   const summary = summarizeHubNodes(nodes.data?.nodes, now, nodes.isError);

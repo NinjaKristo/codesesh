@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * The active-filter row above the message stream. Chips are the deviation from
@@ -29,8 +28,6 @@ export function SessionFilterChips({
   state: SessionFilterState;
   actions: SessionFilterActions;
 }) {
-  useLocale();
-
   const chips = deriveActiveChips(toc, state);
   if (chips.length === 0) return null;
 

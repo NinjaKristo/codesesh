@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useLocale } from "../../hooks/useLocale";
+import { CollapsibleCard } from "../ui/collapsible-card";
 import { t } from "../../i18n/translate";
 import type { DashboardTotals } from "@codesesh/contract";
 import { findAgent, type AgentCatalog } from "../../lib/agents";
@@ -9,7 +9,6 @@ import {
   formatInt,
   formatRelativeTime,
   formatShare,
-  formatUsd,
 } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { AnimatedMetricValue, compactUnitKey } from "../ui/animated-number";
@@ -68,8 +67,6 @@ export function OverviewProjectKpis({
   rangeDays?: number;
   agentCatalog: AgentCatalog;
 }) {
-  useLocale();
-
   const previous = totals.previous;
   const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ");
   const delta = (current: number, base: number | undefined) =>
@@ -80,10 +77,10 @@ export function OverviewProjectKpis({
     : null;
 
   return (
-    <div
-      aria-label={t("Usage summary")}
-      role="group"
-      className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] sm:gap-3"
+    <CollapsibleCard
+      id="project-usage-summary"
+      title={t("Usage summary")}
+      bodyClassName="grid grid-cols-2 gap-2.5 p-[18px] sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] sm:gap-3"
     >
       <Kpi
         label={t("Sessions")}
@@ -120,18 +117,11 @@ export function OverviewProjectKpis({
         )}
       />
       <Kpi
-        label={t("Cost")}
-        badge={totals.costEstimated > 0 ? t("Estimated") : undefined}
-        value={<AnimatedMetricValue value={totals.cost} format={formatUsd} />}
-        detail={join(delta(totals.cost, previous?.cost))}
-        warning={previous?.cost !== undefined && totals.cost > previous.cost}
-      />
-      <Kpi
         label={t("Latest Activity")}
         value={totals.latestActivity ? formatRelativeTime(totals.latestActivity) : "—"}
         detail={latestAgent ?? ""}
         className="col-span-2 sm:col-span-1"
       />
-    </div>
+    </CollapsibleCard>
   );
 }

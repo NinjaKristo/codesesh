@@ -56,6 +56,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     wire::DashboardTotals::export_all(&config)?;
     wire::ScopeCounts::export_all(&config)?;
     wire::DashboardSmartTagStat::export_all(&config)?;
+    wire::DashboardToolStat::export_all(&config)?;
+    wire::DashboardAgentToolStat::export_all(&config)?;
     wire::DashboardAggregate::export_all(&config)?;
     wire::DashboardActiveHours::export_all(&config)?;
     wire::DashboardWindow::export_all(&config)?;
@@ -70,7 +72,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     wire::ModelPriceOverrideView::export_all(&config)?;
     wire::UnmatchedModelStat::export_all(&config)?;
     wire::OfficialModelOption::export_all(&config)?;
-    wire::PricingRefreshResponse::export_all(&config)?;
     wire::PricingOverridesResponse::export_all(&config)?;
     wire::UnmatchedModelsResponse::export_all(&config)?;
     wire::OfficialModelListResponse::export_all(&config)?;

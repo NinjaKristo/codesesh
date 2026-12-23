@@ -1,31 +1,31 @@
-# OpenCode V2 兼容证据与边界
+# OpenCode V2 compatibility evidence and boundaries
 
-- **范围与基线**：在现有 `opencode` 身份下兼容 V2（`zcode` 保持 V1 不启用 V2）。上游核对基线为 `anomalyco/opencode` `2.0.15`（提交 `88a9688`：`session/sql.ts`、`schema/session-message.ts`、`database/v1-migration.bun.ts`、`cli/database-path.ts`）。测试使用按协议构造的合成 SQLite 样本。
-- **只读约束**：仅在只读事务中读取落盘 SQLite，不启动 OpenCode 或触发上游迁移。
+- **Scope and baseline**: V2 is supported under the existing `opencode` identity (`zcode` stays on V1 without V2). The upstream baseline is `anomalyco/opencode` `2.0.15` (commit `88a9688`: `session/sql.ts`, `schema/session-message.ts`, `database/v1-migration.bun.ts`, `cli/database-path.ts`). Tests use synthetic SQLite samples built to the protocol.
+- **Read-only**: reads SQLite on disk only in read-only transactions; does not start OpenCode or trigger upstream migrations.
 
-## 路径发现
+## Path discovery
 
-单实例只读一个数据库（避免不同渠道副本导致会话 ID 冲突）：
-1. 显式 `sourceRoot` 读取 `<sourceRoot>/opencode.db`（不受环境变量覆盖）。
-2. 否则使用 `OPENCODE_DB`（相对路径基于 OpenCode 数据目录解析；显式路径不存在时不回退；`:memory:` 非可读取历史）。
-3. 默认数据目录遵循 `XDG_DATA_HOME/opencode`（未设时包括 Windows 均使用 `~/.local/share/opencode`），标准库不存在时才回退 `data/opencode/opencode.db`。不枚举合并自定义渠道 `opencode-*.db`。监听同样轮询主库/WAL/journal 并排除 `-shm`。
+One instance reads one database (so copies from different channels cannot cause session ID conflicts):
+1. An explicit `sourceRoot` reads `<sourceRoot>/opencode.db` (environment variables do not override it).
+2. Otherwise `OPENCODE_DB` is used (relative paths resolve against the OpenCode data directory; an explicit path that does not exist has no fallback; `:memory:` is not readable history).
+3. The default data directory follows `XDG_DATA_HOME/opencode` (when unset, `~/.local/share/opencode`, including on Windows). Only when the standard database is missing does it fall back to `data/opencode/opencode.db`. Custom channel files `opencode-*.db` are not enumerated or merged. Watching also polls the main database/WAL/journal and excludes `-shm`.
 
-## V1 / V2 选择与迁移防复活语义
+## Choosing V1 or V2, and preventing resurrection during migration
 
-必须通过**表结构**而非会话 `version` 字符串判断（迁移会保留旧版本字符串），且所有相关查询置于同一只读事务防跨状态撕裂：
+Decide by **table structure**, not by the session `version` string (migration keeps old version strings). Run all related queries in one read-only transaction to prevent torn reads across states:
 
-| 数据库表与 `kv` 状态 | 行为 |
+| Database tables and `kv` state | Behavior |
 | --- | --- |
-| 无 `session_v2` 且无 `session_message` | 走 V1 |
-| 仅有旧开发版 `session_message`、无 `session_v2` | 不支持 schema，扫描失败并保留缓存 |
-| 存在 `session_v2`，且 V1 表空或 `kv['migration.v1-v2.phase'] == 'completed'` | 仅读 V2（**禁止回退 V1**，防已删会话复活或展示过期数据） |
-| 存在 `session_v2` 且迁移未完成 | 读 V2，并补充**游标之前且不在 `session_v2` 中**的 V1 会话 |
+| Neither `session_v2` nor `session_message` | Use V1 |
+| Only the old development `session_message`, no `session_v2` | Unsupported schema: the scan fails and the cache is kept |
+| `session_v2` exists, and the V1 tables are empty or `kv['migration.v1-v2.phase'] == 'completed'` | Read only V2 (**never fall back to V1**, so deleted sessions cannot return and stale data is not shown) |
+| `session_v2` exists and migration is unfinished | Read V2, plus V1 sessions **before the cursor and not in `session_v2`** |
 
-上游迁移按会话 ID **降序**逐个事务复制，并将最后复制 ID 记为 `kv` cursor：因此 `id < cursor` 且不在 `session_v2` 的属于尚未复制（从 V1 读取，无 cursor 视为全未复制）；`id >= cursor` 却不在 `session_v2` 的已在 V2 删除，绝不从 V1 复活。
+Upstream migration copies sessions one transaction at a time in **descending** session ID order and records the last copied ID as the `kv` cursor. So `id < cursor` and not in `session_v2` means not yet copied (read from V1; no cursor means nothing was copied). `id >= cursor` but not in `session_v2` was deleted in V2 and must never be revived from V1.
 
-## 映射、用量与同步不变量
+## Mapping, usage and sync invariants
 
-- `directory` 是 Location 根目录，`path` 是子路径，不得把 `path` 当成执行目录。`parent_id` 映射为 `parent_reference`，**`fork_session_id` 不映射为父子关系**（fork 独立展示，不重复累计）。循环父链不得死循环。
-- `idle` 为内部执行边界不展示；`synthetic`/`system`/`skill` 标为自动消息且不作标题兜底；`tool.state.streaming` → `running`；`question` 按原始问题索引读 `metadata.answers`，缺答留空不猜测；未知类型保留标签与原始可序列化内容；损坏的外层消息 JSON 或 schema 必须使扫描失败并保留缓存。
-- **用量与费用**：`session_v2.tokens_*` 为唯一会话用量来源（上游 `input` 不含缓存，需与 V1 一致加回 `cache_read` 与 `cache_write`；`output` 含 reasoning）。消息费用缺失/为 0 时按该消息自身模型估算；**fork 会话复制旧消息但会话用量从 0 起算，只用 `session_v2.cost`，不得把复制历史的估算计入新会话费用**。仅当消息用量合计与会话总量一致且均有明确模型时才提供 `model_usage`。
-- **空基线保护**：首次遇到无会话版本信息的空基线时强制刷新一次，成功提交后再按数据库指纹跳过无变化扫描；`sourceFingerprint` 覆盖源字段、按 `seq` 排序的消息内容与 `parser_version`。
+- `directory` is the Location root and `path` is a subpath; do not treat `path` as the working directory. `parent_id` maps to `parent_reference`. **`fork_session_id` does not map to a parent-child relation** (forks appear separately and are not counted twice). Cyclic parent chains must not loop forever.
+- `idle` is an internal execution boundary and is not shown. `synthetic`/`system`/`skill` are marked as automated messages and are not used as title fallbacks. `tool.state.streaming` → `running`. `question` reads `metadata.answers` by original question index and leaves missing answers empty without guessing. Unknown types keep their label and raw serializable content. Damaged outer message JSON or schema must fail the scan and keep the cache.
+- **Usage and cost**: `session_v2.tokens_*` is the only session usage source (upstream `input` excludes cache, so add back `cache_read` and `cache_write` to match V1; `output` includes reasoning). When message cost is missing or 0, estimate with that message's own model. **A forked session copies old messages but its usage starts at 0, so use only `session_v2.cost` and never add estimates for copied history to the new session's cost.** Provide `model_usage` only when message usage adds up to the session total and every message has an explicit model.
+- **Empty baseline protection**: force one refresh the first time an empty baseline has no session version information. After a successful commit, skip unchanged scans by database fingerprint. `sourceFingerprint` covers source fields, message content ordered by `seq`, and `parser_version`.

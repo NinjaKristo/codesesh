@@ -19,27 +19,3 @@ export function Panel({ className, children, ...rest }: React.ComponentProps<"se
     </section>
   );
 }
-
-export function PanelHeader({
-  title,
-  meta,
-  action,
-}: {
-  title: React.ReactNode;
-  meta?: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <h3 className="console-display min-w-0 truncate text-[15px] font-semibold text-[var(--console-text)]">
-        {title}
-      </h3>
-      <div className="ml-auto flex shrink-0 items-center gap-3">
-        {meta === undefined ? null : (
-          <span className="console-mono text-[10.5px] text-[var(--console-muted)]">{meta}</span>
-        )}
-        {action}
-      </div>
-    </div>
-  );
-}

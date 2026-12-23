@@ -1,5 +1,4 @@
 import { t } from "../../i18n/translate";
-import { useLocale } from "../../hooks/useLocale";
 import { renderHighlightedText } from "../HighlightedText";
 import { Check, Circle, CircleDashed, X } from "../ui/icons";
 import type { TaskListItem } from "./types";
@@ -22,8 +21,6 @@ export function TaskListOutput({
   items: TaskListItem[];
   highlightQuery?: string;
 }) {
-  useLocale();
-
   return (
     <ol className="overflow-hidden rounded-sm border border-[var(--console-border)] bg-[var(--console-surface)]">
       {items.map((item, index) => {

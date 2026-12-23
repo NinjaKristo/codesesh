@@ -26,9 +26,6 @@ function session(): SessionDetail {
         model: "model-a",
         provider: "provider-a",
         tokens: { input: 1000, output: 100, reasoning: 50, cache_read: 400, cache_create: 100 },
-        cost: 0.007,
-        cost_source: "estimated",
-        cost_breakdown: { input: 0.001, output: 0.003, cache_read: 0.001, cache_create: 0.002 },
         parts: [{ type: "tool", tool: "read", state: { status: "completed", input: {} } }],
       },
       {
@@ -38,9 +35,6 @@ function session(): SessionDetail {
         model: "model-b",
         provider: "provider-b",
         tokens: { input: 500, output: 100 },
-        cost: 0.005,
-        cost_source: "estimated",
-        cost_breakdown: { input: 0.002, output: 0.003, cache_read: 0, cache_create: 0 },
         parts: [],
       },
     ],
@@ -48,17 +42,14 @@ function session(): SessionDetail {
 }
 
 describe("session receipt", () => {
-  it.each([{ tokens: { cache_read: 10 } }, { tokens: { reasoning: 10 } }, { cost: 0.01 }])(
-    "retains unknown models with actual usage or cost: %j",
+  it.each([{ tokens: { cache_read: 10 } }, { tokens: { reasoning: 10 } }])(
+    "retains unknown models with actual usage: %j",
     (usage) => {
       const value = session();
       Object.assign(value.messages[0]!, usage);
       const result = createReceiptPayload(value);
       expect(result.models).toHaveLength(3);
-      expect(
-        result.models[0]?.rows.some((row) => (row.tokens ?? 0) > 0) ||
-          result.models[0]?.cost === 0.01,
-      ).toBe(true);
+      expect(result.models[0]?.rows.some((row) => (row.tokens ?? 0) > 0)).toBe(true);
     },
   );
 
@@ -68,44 +59,24 @@ describe("session receipt", () => {
     expect(result.models.map((model) => model.name)).toEqual(["model-a", "model-b"]);
     expect(result.models[0]?.rows.map((row) => row.tokens)).toEqual([500, 150, 400, 100]);
     expect(result.rows.map((row) => row.tokens)).toEqual([1000, 250, 400, 100]);
-    expect(result.rows.map((row) => row.cost)).toEqual([0.003, 0.006, 0.001, 0.002]);
     expect(result.totalTokens).toBe(1750);
   });
 
-  it("keeps recorded totals without inventing price splits or merging providers", () => {
+  it("keeps the same model apart when the provider differs", () => {
     const value = session();
     value.messages[2]!.model = "model-a";
-    value.messages[2]!.cost_source = "recorded";
-    delete value.messages[2]!.cost_breakdown;
-    const result = createReceiptPayload(value);
-    expect(result.models).toHaveLength(2);
-    expect(result.models[1]?.cost).toBe(0.005);
-    expect(result.models[1]?.rows.every((row) => row.cost === undefined)).toBe(true);
-    expect(result.rows.every((row) => row.cost === undefined)).toBe(true);
-    expect(result.totalCost).toBe(0.012);
+    expect(createReceiptPayload(value).models.map((model) => model.provider)).toEqual([
+      "provider-a",
+      "provider-b",
+    ]);
   });
 
   it("preserves unallocated session usage and models with no message-level usage", () => {
     const value = session();
     value.model_usage = { "model-c": 90 };
     value.stats.total_tokens = 1840;
-    value.stats.total_cost = 0.02;
     const result = createReceiptPayload(value);
     expect(result.models[2]?.rows.every((row) => row.tokens === undefined)).toBe(true);
     expect(result.totalTokens).toBe(1840);
-    expect(result.rows.every((row) => row.cost === undefined)).toBe(true);
-  });
-  it("does not present unpriced usage as free", () => {
-    const value = session();
-    value.stats.total_cost = 0;
-    delete value.stats.cost_source;
-    for (const message of value.messages) {
-      message.cost = 0;
-      delete message.cost_source;
-      delete message.cost_breakdown;
-    }
-    const result = createReceiptPayload(value);
-    expect(result.totalCost).toBeUndefined();
-    expect(result.models.every((model) => model.cost === undefined)).toBe(true);
   });
 });

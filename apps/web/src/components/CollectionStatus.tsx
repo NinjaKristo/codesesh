@@ -3,7 +3,6 @@ import {
   type AgentCollectionStatus,
   type NodeAgentActivity,
 } from "@codesesh/contract";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { formatNumber, formatRelativeTime } from "../lib/format";
 import { AgentIcon } from "./AgentIcon";
@@ -23,7 +22,6 @@ export function CollectionSources({
   ignored?: string[];
   onStopIgnoring?: (agent: string) => void;
 }) {
-  useLocale();
   if (!sources) {
     return (
       <p className="text-xs text-muted-foreground">

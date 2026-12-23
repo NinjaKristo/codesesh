@@ -1,4 +1,4 @@
-import { useLocale } from "../../hooks/useLocale";
+import { CollapsibleCard } from "../ui/collapsible-card";
 import { t } from "../../i18n/translate";
 /**
  * The reader's content-filter aside: four content kinds, a collapsible tool
@@ -53,8 +53,6 @@ export function SessionFilterPanel({
   visibleUnitCount,
   embedded = false,
 }: SessionFilterPanelProps) {
-  useLocale();
-
   const hiddenTools = deriveHiddenTools(toc, state);
 
   const body = (
@@ -100,23 +98,22 @@ export function SessionFilterPanel({
   if (embedded) return body;
 
   return (
-    <section
-      aria-label={t("Content filters")}
-      className="flex flex-col overflow-hidden rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] shadow-[var(--shadow-raised)]"
-    >
-      <div className="flex min-h-[43px] items-center gap-3 border-b border-[var(--console-border)] py-1.5 pr-3 pl-4">
-        <h2 className="text-sm font-semibold text-[var(--console-text)]">{t("Content filters")}</h2>
+    <CollapsibleCard
+      id="content-filters"
+      title={t("Content filters")}
+      meta={
         <button
           type="button"
           onClick={actions.resetAll}
-          className="console-mono motion-hover ml-auto rounded-sm px-1.5 py-0.5 text-[10.5px] text-[var(--brand-ink)] hover:bg-[var(--brand-soft)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none"
+          className="console-mono motion-hover rounded-sm px-1.5 py-0.5 text-[10.5px] text-[var(--brand-ink)] hover:bg-[var(--brand-soft)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none"
         >
           {t("Reset")}
         </button>
-      </div>
-
+      }
+      className="overflow-hidden"
+    >
       {body}
-    </section>
+    </CollapsibleCard>
   );
 }
 
@@ -129,8 +126,6 @@ function ToolGroup({
   state: SessionFilterState;
   actions: SessionFilterActions;
 }) {
-  useLocale();
-
   const parentState = deriveToolsParentState(toc, state);
   const visibleTools = deriveVisibleTools(toc, state);
 
@@ -210,8 +205,6 @@ function ToolGroup({
 }
 
 function QuickAction({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  useLocale();
-
   return (
     <button
       type="button"
@@ -233,8 +226,6 @@ export function SessionFilterAside({
   baseDirectory: string;
   onJumpToAnchor: SessionAnchorScrollHandler;
 }) {
-  useLocale();
-
   return (
     <ScrollArea
       as="aside"

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { Star } from "./ui/icons";
 
@@ -10,8 +9,6 @@ interface BookmarkButtonProps {
 }
 
 export function BookmarkButton({ active, onToggle, className = "" }: BookmarkButtonProps) {
-  useLocale();
-
   const prevActiveRef = useRef(active);
   const [popSeq, setPopSeq] = useState(0);
 

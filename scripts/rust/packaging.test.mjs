@@ -40,7 +40,7 @@ test("main archive normalization preserves launcher bytes and restores executabl
 });
 
 test("native archives round-trip from a directory with spaces and Unicode", () => {
-  const directory = mkdtempSync(join(tmpdir(), "codesesh tar 中文 space "));
+  const directory = mkdtempSync(join(tmpdir(), "codesesh tar ünïcode space "));
   try {
     mkdirSync(join(directory, "platform/bin"), { recursive: true });
     mkdirSync(join(directory, "verify"));

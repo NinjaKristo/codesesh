@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { buildResumeCommand } from "../lib/build-resume-command";
 import { writeToClipboard } from "../lib/clipboard";
@@ -31,8 +30,6 @@ export function CopyResumeButton({
   className = "",
   descriptionId,
 }: CopyResumeButtonProps) {
-  useLocale();
-
   const [copied, setCopied] = useState(false);
   const command = buildResumeCommand({ resumeCommandPrefix, sessionId, directory });
 

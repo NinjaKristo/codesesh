@@ -57,7 +57,7 @@ export function createFixture() {
       payload: {
         type: "message",
         role: "user",
-        content: [{ type: "input_text", text: "Migration fixture 中文 🔎" }],
+        content: [{ type: "input_text", text: "Migration fixture ünïcode 🔎" }],
       },
     },
     {

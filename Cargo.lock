@@ -432,7 +432,6 @@ dependencies = [
  "notify",
  "prost",
  "regex",
- "reqwest",
  "rusqlite",
  "ryu-js",
  "serde",

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { ApiProjectGroup, BookmarkView, SessionHead } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
 import { useMobileDockFold } from "../../hooks/useMobileDockFold";
 import { t } from "../../i18n/translate";
 import { findAgent, type AgentCatalog } from "../../lib/agents";
@@ -75,7 +74,6 @@ export function MobileBottomNav({
   quickNavOpen?: boolean;
   onCloseQuickNav?: () => void;
 }) {
-  useLocale();
   const location = useLocation();
   const routeKey = `${location.pathname}?${location.search}`;
   const useSessionBar = Boolean(sessionDock) && !model.isSearchMode;

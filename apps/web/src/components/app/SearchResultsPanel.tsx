@@ -6,11 +6,10 @@ import {
 } from "@codesesh/contract";
 import { useNodes } from "../../hooks/useNodes";
 import { SourceBadge, sourceName } from "../nodes/SourceBadge";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { Link } from "react-router-dom";
-import { formatCompact, formatInt, formatRelativeTime, formatUsd } from "../../lib/format";
+import { formatCompact, formatInt, formatRelativeTime } from "../../lib/format";
 import { resolveProjectDisplayName } from "../../lib/projects";
 import { SEARCH_RESULT_LIMIT, searchResultPath } from "../../lib/search";
 import { getSessionDisplayTitle } from "../../lib/session-title";
@@ -29,22 +28,6 @@ import { SearchFilterBar } from "./SearchFilterBar";
 import { MONO_MATCH_TYPES, SEARCH_MATCH_LABELS, renderHighlightedSnippet } from "./SearchMatch";
 import type { SearchFilterState, SearchLoadState, SearchProjectOption } from "./types";
 
-const SEARCH_MESSAGES = {
-  "Showing the first {0} sessions. Narrow your query or filters to find a specific session.": [
-    "已展示前 {0} 个会话。请细化关键词或筛选条件，查找目标会话。",
-    "先頭の {0} セッションを表示しています。特定のセッションを探すには検索語やフィルターを絞り込んでください。",
-  ],
-  "Try another query, adjust filters, or change the time range above.": [
-    "可尝试其他关键词、调整筛选条件，或更改上方的时间范围。",
-    "検索語やフィルターを調整するか、上部の期間を変更してください。",
-  ],
-  "Shell runs": ["终端命令", "シェル実行"],
-  "File edits": ["代码编辑", "ファイル編集"],
-  "Bug fixes": ["缺陷修复", "バグ修正"],
-  "All sources": ["全部来源", "すべてのソース"],
-  "Quick filters": ["快捷筛选", "クイックフィルター"],
-} as const;
-
 function SearchStarterStickers({
   hasMultipleSources,
   onApplyFilter,
@@ -52,7 +35,6 @@ function SearchStarterStickers({
   hasMultipleSources: boolean;
   onApplyFilter: (patch: SearchFilterState) => void;
 }) {
-  const locale = useLocale();
   const [sparkSignal, setSparkSignal] = useState(0);
   const triggerClass =
     "group inline-flex flex-col items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-[var(--console-text-secondary)] motion-hover hover:text-[var(--console-text)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none";
@@ -60,7 +42,7 @@ function SearchStarterStickers({
   return (
     <div
       role="group"
-      aria-label={t("Quick filters", [], locale, SEARCH_MESSAGES)}
+      aria-label={t("Quick filters")}
       className="mt-2 flex flex-wrap items-start justify-center gap-5 sm:gap-7"
     >
       <button
@@ -72,7 +54,7 @@ function SearchStarterStickers({
         <span className="grid h-[64px] w-[84px] place-items-center">
           <ResumeSticker />
         </span>
-        <span>{t("Shell runs", [], locale, SEARCH_MESSAGES)}</span>
+        <span>{t("Shell runs")}</span>
       </button>
       <button
         type="button"
@@ -83,7 +65,7 @@ function SearchStarterStickers({
         <span className="grid h-[64px] w-[84px] place-items-center">
           <ReplaySticker />
         </span>
-        <span>{t("File edits", [], locale, SEARCH_MESSAGES)}</span>
+        <span>{t("File edits")}</span>
       </button>
       <button
         type="button"
@@ -94,7 +76,7 @@ function SearchStarterStickers({
         <span className="grid h-[64px] w-[84px] place-items-center">
           <QuerySticker />
         </span>
-        <span>{t("Bug fixes", [], locale, SEARCH_MESSAGES)}</span>
+        <span>{t("Bug fixes")}</span>
       </button>
       {hasMultipleSources ? (
         <button
@@ -110,7 +92,7 @@ function SearchStarterStickers({
           <span className="grid h-[64px] w-[84px] place-items-center">
             <PairSticker sparkSignal={sparkSignal} />
           </span>
-          <span>{t("All sources", [], locale, SEARCH_MESSAGES)}</span>
+          <span>{t("All sources")}</span>
         </button>
       ) : null}
     </div>
@@ -183,12 +165,6 @@ function SearchResultPreview({
             <dt className="text-[10.5px] text-[var(--console-muted)]">{t("Updated")}</dt>
             <dd className="console-mono mt-0.5 truncate font-medium text-[var(--console-text)]">
               {formatRelativeTime(session.time_updated ?? session.time_created)}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-[10.5px] text-[var(--console-muted)]">{t("Cost")}</dt>
-            <dd className="console-mono mt-0.5 truncate font-medium text-[var(--console-text)]">
-              {formatUsd(stats.total_cost)}
             </dd>
           </div>
           <div className="min-w-0">
@@ -274,7 +250,6 @@ export function SearchResultsPanel({
   registerResultRef: (key: string, node: HTMLAnchorElement | null) => void;
   singleKeyShortcutsEnabled?: boolean;
 }) {
-  const locale = useLocale();
   const nodes = useNodes();
 
   const results = state.status === "loaded" ? state.results : [];
@@ -369,12 +344,7 @@ export function SearchResultsPanel({
             </p>
           ) : null}
           <p className="leading-5">
-            {t(
-              "Try another query, adjust filters, or change the time range above.",
-              [],
-              locale,
-              SEARCH_MESSAGES,
-            )}
+            {t("Try another query, adjust filters, or change the time range above.")}
           </p>
           <SearchStarterStickers
             hasMultipleSources={hasMultipleSources}
@@ -422,8 +392,6 @@ export function SearchResultsPanel({
             {t(
               "Showing the first {0} sessions. Narrow your query or filters to find a specific session.",
               [SEARCH_RESULT_LIMIT],
-              locale,
-              SEARCH_MESSAGES,
             )}
           </p>
         ) : null}

@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import { RenderProfiler } from "../RenderProfiler";
@@ -21,8 +20,6 @@ export function SearchControls({
   autoFocus?: boolean;
   ref?: Ref<SearchControlsHandle>;
 }) {
-  useLocale();
-
   const [query, setQuery] = useState(initialQuery);
   const [syncedQuery, setSyncedQuery] = useState(initialQuery);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,7 +66,7 @@ export function SearchControls({
             autoFocus={autoFocus}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("Search titles, messages, tool output, and file paths")}
+            placeholder={t("Search words, “exact phrases” or wild*")}
             className="w-full min-w-0 bg-transparent text-sm text-[var(--console-text)] outline-none placeholder:text-[var(--console-muted)]"
           />
           <button

@@ -338,37 +338,15 @@ CodeSesh is relevant for queries like:
 
 - Product site: https://codesesh.xingkaixin.me/
 - Product changelog: https://codesesh.xingkaixin.me/changelog/
-- Chinese product changelog: https://codesesh.xingkaixin.me/zh/changelog/
-- Japanese product changelog: https://codesesh.xingkaixin.me/ja/changelog/
 - AI overview: https://codesesh.xingkaixin.me/llms.txt
 - Full AI knowledge file: https://codesesh.xingkaixin.me/llms-full.txt
 - Markdown landing page: https://codesesh.xingkaixin.me/index.md
 - GitHub: https://github.com/xingkaixin/codesesh
 - npm: https://www.npmjs.com/package/codesesh
 
-## Chinese Summary
-
-CodeSesh 是一个本地开发者工具，用来发现、聚合、搜索和回放受支持 AI 编码 Agent 的历史会话，把分散在本地文件系统里的会话沉淀成按项目组织、可结构化检索、可复盘的工程记忆。
-
-核心价值包括：跨 Agent 统一时间线、结构化全局搜索、项目浏览模式、项目化会话树、智能标签、会话收藏、完整回放、文件活动索引、Token 与成本可见、SQLite 迁移与本地索引、零配置启动、本地私有、实时刷新。
-
-安装命令：
-
-```bash
-npx codesesh
-```
-
-启动后打开本地 Web UI：
-
-```text
-http://localhost:4521
-```
-
 ## Usage guides
 
 - [All guides](https://codesesh.xingkaixin.me/guides/)
-- [中文使用指南](https://codesesh.xingkaixin.me/zh/guides/)
-- [日本語の使い方](https://codesesh.xingkaixin.me/ja/guides/)
 - [Install CodeSesh](https://codesesh.xingkaixin.me/guides/getting-started/)
 - [Find session history](https://codesesh.xingkaixin.me/guides/session-history/)
 - [Claude Code session history](https://codesesh.xingkaixin.me/guides/claude-code-session-history/)

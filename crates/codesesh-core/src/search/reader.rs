@@ -215,13 +215,28 @@ fn finalize_fallback_match(
     }))
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum FileQuery<'a> {
+    /// `file:` value: any part of a path.
+    Path(&'a str),
+    /// Free text: every term has to match the path the way it would match a message.
+    Words(&'a str),
+}
+
 pub(super) fn search_files(
     connection: &Connection,
-    query: &str,
+    query: FileQuery<'_>,
     options: &SearchOptions,
 ) -> Result<Vec<SearchResult>> {
-    let path = sql::normalize_file(query);
-    if path.is_empty() {
+    let path = match query {
+        FileQuery::Path(value) => sql::normalize_file(value),
+        FileQuery::Words(_) => "",
+    };
+    let terms = match query {
+        FileQuery::Path(_) => None,
+        FileQuery::Words(text) => Some(snippet::Terms::parse(text)),
+    };
+    if path.is_empty() && terms.as_ref().is_none_or(snippet::Terms::is_empty) {
         return Ok(Vec::new());
     }
     let parts = sql::build_parts(connection, options)?;
@@ -229,7 +244,27 @@ pub(super) fn search_files(
         return Ok(Vec::new());
     }
     let mut filters = parts.into_filters();
-    sql::file_filter(&mut filters, path);
+    if let (FileQuery::Words(text), Some(terms)) = (query, &terms) {
+        let groups = super::parser::parse_terms(text);
+        if let [group] = groups.as_slice() {
+            for run in group.iter().flat_map(|term| term.word_runs()) {
+                sql::file_filter(&mut filters, run.text);
+            }
+        }
+        let terms = terms.clone();
+        connection.create_scalar_function(
+            "codesesh_path_matches",
+            1,
+            rusqlite::functions::FunctionFlags::SQLITE_UTF8
+                | rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
+            move |context| Ok(terms.matches(context.get_raw(0).as_str()?)),
+        )?;
+        filters
+            .clauses
+            .push("codesesh_path_matches(fa.path)".into());
+    } else {
+        sql::file_filter(&mut filters, path);
+    }
     if let Some(kind) = &options.file_kind {
         filters.text("fa.kind = ?", kind);
     }
@@ -252,17 +287,28 @@ pub(super) fn search_files(
     rows.map(|row| {
         let (session, file, kind, count) = row?;
         let prefix = format!("{kind} ");
+        let offset = prefix.encode_utf16().count();
         let lower = file.to_lowercase();
-        let highlights = lower
-            .find(&path.to_lowercase())
-            .map(|i| {
-                let start = prefix.encode_utf16().count() + lower[..i].encode_utf16().count();
-                vec![HighlightRange {
-                    start,
-                    end: start + path.encode_utf16().count(),
-                }]
-            })
-            .unwrap_or_default();
+        let highlights = if let Some(terms) = &terms {
+            snippet::highlights(&file, terms)
+                .into_iter()
+                .map(|range| HighlightRange {
+                    start: range.start + offset,
+                    end: range.end + offset,
+                })
+                .collect()
+        } else {
+            lower
+                .find(&path.to_lowercase())
+                .map(|i| {
+                    let start = offset + lower[..i].encode_utf16().count();
+                    vec![HighlightRange {
+                        start,
+                        end: start + path.encode_utf16().count(),
+                    }]
+                })
+                .unwrap_or_default()
+        };
         Ok(SearchResult {
             reference: session.reference.clone(),
             session,

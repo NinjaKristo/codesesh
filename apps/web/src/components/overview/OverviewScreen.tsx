@@ -1,8 +1,7 @@
 import { SourceFilter } from "../nodes/SourceFilter";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
- * 统计总览 (screen 3a). One component tree, one dashboard request: project and
+ * Statistics overview (screen 3a). One component tree, one dashboard request: project and
  * agent are independent filters on that request, so the global view and a
  * project's view share the same cards and the same loading path. A project
  * dashboard IS the global dashboard with `project` set.
@@ -48,8 +47,6 @@ export function OverviewScreen({
   window,
   agentCatalog,
   rangePreset,
-  unmatchedModelCount,
-  onOpenPricing,
   children,
 }: {
   children?: ReactNode;
@@ -63,11 +60,7 @@ export function OverviewScreen({
   window: AppConfig["window"] | null;
   agentCatalog: AgentCatalog;
   rangePreset: TimeWindowPreset;
-  unmatchedModelCount?: number;
-  onOpenPricing?: () => void;
 }) {
-  useLocale();
-
   const [searchParams, setSearchParams] = useSearchParams();
   const [ownAgent, setOwnAgent] = useState<string | undefined>(undefined);
   const agent = onAgentChange ? controlledAgent : ownAgent;
@@ -173,8 +166,6 @@ export function OverviewScreen({
                 totals={dashboard.totals}
                 daily={dashboard.dailyActivity}
                 rangeDays={dashboard.window.days}
-                unmatchedModelCount={unmatchedModelCount}
-                onOpenPricing={onOpenPricing}
               />
               <OverviewRecentSessions
                 sessions={dashboard.recentSessions}
@@ -183,11 +174,9 @@ export function OverviewScreen({
             </>
           )}
           {children}
-          <OverviewDailyTokens daily={dashboard.dailyActivity} onSelectDay={handleSelectDay} />
           <div className="grid gap-4 lg:grid-cols-2">
             <OverviewModelBreakdown
               models={dashboard.modelDistribution}
-              modelCost={dashboard.modelCost}
               totals={dashboard.totals}
               onSelectModel={onSelectModel ? handleSelectModel : undefined}
             />
@@ -198,13 +187,14 @@ export function OverviewScreen({
               onSelectAgent={handleSelectAgent}
             />
           </div>
-          {!project ? (
-            <OverviewSmartTags
-              distribution={dashboard.smartTagDistribution}
-              onSelectTag={onSelectTag ? handleSelectTag : undefined}
-            />
-          ) : null}
+          <OverviewSmartTags
+            distribution={dashboard.smartTagDistribution}
+            toolCalls={dashboard.toolCalls}
+            agentCatalog={agentCatalog}
+            onSelectTag={onSelectTag ? handleSelectTag : undefined}
+          />
           <OverviewActiveHours activity={dashboard.activeHours} />
+          <OverviewDailyTokens daily={dashboard.dailyActivity} onSelectDay={handleSelectDay} />
         </>
       ) : error ? (
         children

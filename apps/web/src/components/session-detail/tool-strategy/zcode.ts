@@ -30,7 +30,7 @@ import {
 import { Bot, CircleHelp, FilePlus2, FileSearch, ListTodo, Wrench } from "../../ui/icons";
 
 function stripRecommendedMarker(value: string) {
-  return value.replace(/\s*[(（](?:Recommended|推荐)[)）]\s*$/i, "").trim();
+  return value.replace(/\s*\(Recommended\)\s*$/i, "").trim();
 }
 
 function buildZCodeTodoOutput(todos: unknown[]) {

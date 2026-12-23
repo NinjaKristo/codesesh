@@ -18,8 +18,7 @@ use codesesh_core::{
     state::{StateStore, UpsertModelPriceOverride},
     wire::{
         PricingModelActionRequest, PricingOverrideKind, PricingOverridesResponse,
-        PricingRatePerMillion, PricingRefreshResponse, UnmatchedModelsResponse,
-        UpsertPricingOverrideRequest,
+        PricingRatePerMillion, UnmatchedModelsResponse, UpsertPricingOverrideRequest,
     },
 };
 use serde::de::DeserializeOwned;
@@ -209,27 +208,6 @@ fn replace_overrides(
         overrides: new_snapshot.pricing.describe_overrides(&records),
     };
     Ok((new_snapshot, response))
-}
-
-pub async fn refresh(AxumState(state): AxumState<Arc<State>>) -> Response {
-    let result = tokio::spawn(async move {
-        crate::pricing_refresh::refresh_once(
-            &state.pricing,
-            &state.runtime,
-            codesesh_core::pricing::MODELS_DEV_URL,
-            true,
-        )
-        .await
-    })
-    .await;
-    match result {
-        Ok(Ok(changed)) => Json(PricingRefreshResponse { changed }).into_response(),
-        Ok(Err(_)) => error(StatusCode::BAD_GATEWAY, "Could not refresh model prices"),
-        Err(_) => error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Pricing refresh task failed",
-        ),
-    }
 }
 
 pub async fn overrides(AxumState(state): AxumState<Arc<State>>, headers: HeaderMap) -> Response {

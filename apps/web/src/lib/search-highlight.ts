@@ -1,22 +1,70 @@
+/**
+ * The browser side of the search rules in `codesesh-core`: a plain word matches that whole word,
+ * quotes match an exact phrase, and `*` stands for any run of word characters. Letters, digits
+ * and accents make up a word; `_`, `-` and `.` separate words. Han text has no word separators,
+ * so a Han character never extends its neighbour's word.
+ */
+const WORD = "\\p{Alphabetic}\\p{N}\\p{M}";
+/** Terminal colour codes end in a letter that would otherwise stick to the word they colour. */
+const COLOUR_CODE = "\\u001b\\[[0-9;]*[A-Za-z]";
+const WORD_START = `(?:(?<![${WORD}])|(?<=\\p{Script=Han}|${COLOUR_CODE}))`;
+const WORD_END = `(?:(?![${WORD}])|(?=\\p{Script=Han}))`;
+
+interface SearchTerm {
+  text: string;
+  quoted: boolean;
+}
+
+/** Terms a text has to contain, as OR-ed groups of AND-ed terms. */
+export function parseSearchTerms(query: string): SearchTerm[][] {
+  const groups: SearchTerm[][] = [[]];
+  for (const token of query.match(/"[^"]*"|\S+/g) ?? []) {
+    if (/^OR$/i.test(token)) {
+      if (groups.at(-1)!.length > 0) groups.push([]);
+      continue;
+    }
+    const quoted = token.length >= 2 && token.startsWith('"') && token.endsWith('"');
+    const text = (quoted ? token.slice(1, -1) : token).trim();
+    // A bare `*` stands for any word, so it narrows nothing.
+    if (text && (quoted || !/^\*+$/.test(text))) groups.at(-1)!.push({ text, quoted });
+  }
+  return groups.filter((group) => group.length > 0);
+}
+
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+}
+
+function termSource({ text, quoted }: SearchTerm): string {
+  const body = text
+    .split(quoted ? /(\s+)/ : /(\s+|\*)/)
+    .map((part) =>
+      /^\s+$/.test(part)
+        ? "\\s+"
+        : part === "*" && !quoted
+          ? `(?:(?!\\p{Script=Han})[${WORD}_])*`
+          : escapeRegExp(part),
+    )
+    .join("");
+  const bounded = (edge: string) =>
+    (/[\p{Alphabetic}\p{N}]/u.test(edge) && !/\p{Script=Han}/u.test(edge)) ||
+    (edge === "*" && !quoted);
+  const chars = [...text];
+  return `${bounded(chars[0]!) ? WORD_START : ""}${body}${bounded(chars.at(-1)!) ? WORD_END : ""}`;
+}
+
+export function buildTermPattern(term: SearchTerm): RegExp {
+  return new RegExp(termSource(term), "iu");
 }
 
 export function buildHighlightPattern(query?: string): RegExp | null {
-  const normalized = query?.trim();
-  if (!normalized) return null;
-
-  const terms = Array.from(
-    new Set(
-      (normalized.match(/"[^"]+"|\S+/g) ?? [])
-        .map((term) => term.replace(/^"|"$/g, "").trim())
-        .filter(Boolean)
-        .filter((term) => !/^OR$/i.test(term)),
-    ),
+  const sources = new Set(
+    parseSearchTerms(query ?? "")
+      .flat()
+      .map(termSource),
   );
-
-  if (terms.length === 0) return null;
-  return new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
+  if (sources.size === 0) return null;
+  return new RegExp(`(${[...sources].join("|")})`, "giu");
 }
 
 export function matchesHighlightPattern(text: string, pattern: RegExp | null): boolean {

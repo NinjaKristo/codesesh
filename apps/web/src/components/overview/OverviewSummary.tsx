@@ -1,8 +1,7 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
- * The three numbers the range is read by — tokens spent, their API value and
- * sessions started — each with its own daily trend, then the token composition
+ * The two numbers the range is read by — tokens spent and sessions started —
+ * each with its own daily trend, then the token composition
  * the first number is made of.
  */
 import { useId, type ReactNode } from "react";
@@ -14,13 +13,11 @@ import {
   formatInt,
   formatMonthDay,
   formatShare,
-  formatUsd,
 } from "../../lib/format";
 import { TOKEN_KINDS, bucketTokens, sumTokenKinds } from "../../lib/token-usage";
 import { cn } from "../../lib/utils";
 import { AnimatedMetricValue, compactUnitKey, MorphText } from "../ui/animated-number";
-import { Panel } from "../ui/panel";
-import { OverflowTooltip } from "../ui/overflow-tooltip";
+import { CollapsibleCard } from "../ui/collapsible-card";
 
 const SPARK_WIDTH = 300;
 const SPARK_HEIGHT = 40;
@@ -88,19 +85,15 @@ function Sparkline({
 
 function Metric({
   label,
-  badge,
   value,
   delta,
-  deltaTone = "neutral",
   detail,
   divided,
   children,
 }: {
   label: string;
-  badge?: ReactNode;
   value: ReactNode;
   delta: string | null;
-  deltaTone?: "neutral" | "warning" | "positive";
   detail?: string;
   divided: boolean;
   children?: ReactNode;
@@ -114,18 +107,10 @@ function Metric({
     >
       <div className="flex min-h-5 items-center gap-1.5 text-xs text-[var(--console-muted)]">
         <h3 className="min-w-0 shrink-0 font-normal whitespace-nowrap">{label}</h3>
-        {badge}
         {delta === null ? null : (
           <span
             data-testid="overview-kpi-trend"
-            className={cn(
-              "console-mono ml-auto shrink-0 rounded-full bg-[var(--console-surface-muted)] px-[7px] text-[11px] shadow-[inset_0_0_0_1px_var(--console-border)]",
-              deltaTone === "warning"
-                ? "text-[var(--console-warning)]"
-                : deltaTone === "positive"
-                  ? "text-[var(--positive)]"
-                  : "text-[var(--console-text-secondary)]",
-            )}
+            className="console-mono ml-auto shrink-0 rounded-full bg-[var(--console-surface-muted)] px-[7px] text-[11px] shadow-[inset_0_0_0_1px_var(--console-border)] text-[var(--console-text-secondary)]"
           >
             <MorphText text={delta} align="center" />
           </span>
@@ -148,22 +133,14 @@ export function OverviewSummary({
   totals,
   daily,
   rangeDays,
-  unmatchedModelCount,
-  onOpenPricing,
 }: {
   totals: DashboardTotals;
   daily: readonly DashboardDailyBucket[];
   rangeDays?: number;
-  unmatchedModelCount?: number;
-  onOpenPricing?: () => void;
 }) {
-  useLocale();
-
   const previous = totals.previous;
   const delta = (current: number, base: number | undefined) =>
     base === undefined ? null : formatDelta(current, base);
-  const costTone =
-    previous?.cost === undefined ? "neutral" : totals.cost > previous.cost ? "warning" : "positive";
   const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ");
 
   const first = daily[0];
@@ -176,12 +153,10 @@ export function OverviewSummary({
   const compositionLabel = TOKEN_KINDS.map(
     (kind) => `${t(kind.label)} ${formatShare(kinds[kind.key] / kindTotal)}`,
   ).join(", ");
-  const showEstimatedBadge = totals.costEstimated > 0;
-  const showUnmatchedBadge = (unmatchedModelCount ?? 0) > 0 && onOpenPricing != null;
 
   return (
-    <Panel aria-label={t("Usage summary")} className="overflow-hidden">
-      <div className="grid md:grid-cols-3">
+    <CollapsibleCard id="usage-summary" title={t("Usage summary")}>
+      <div className="grid md:grid-cols-2">
         <Metric
           label={t("Tokens")}
           value={
@@ -207,60 +182,6 @@ export function OverviewSummary({
           />
         </Metric>
         <Metric
-          label={t("API value")}
-          badge={
-            showEstimatedBadge || showUnmatchedBadge ? (
-              <span className="inline-flex shrink-0 items-center gap-1">
-                {showEstimatedBadge ? (
-                  <OverflowTooltip
-                    always
-                    text={t(
-                      "API value prices this usage at public model rates where an agent records no cost. It is not a bill.",
-                    )}
-                  >
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--console-warning-bg)] px-1.5 text-[11px] font-medium text-[var(--console-warning)]">
-                      <span className="@max-[280px]/kpi:sr-only">{t("Estimated")}</span>
-                      <span
-                        aria-hidden="true"
-                        className="console-mono hidden @max-[280px]/kpi:inline"
-                      >
-                        ~
-                      </span>
-                    </span>
-                  </OverflowTooltip>
-                ) : null}
-                {showUnmatchedBadge ? (
-                  <button
-                    type="button"
-                    onClick={onOpenPricing}
-                    aria-haspopup="dialog"
-                    aria-label={t("{0} unmatched", [formatCompact(unmatchedModelCount ?? 0)])}
-                    className="console-mono whitespace-nowrap rounded-full border border-[var(--console-warning-border)] bg-[var(--console-warning-bg)] px-1.5 text-[11px] font-medium text-[var(--console-warning)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-ink)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none"
-                  >
-                    <span className="@max-[250px]/kpi:hidden">
-                      {t("{0} unmatched", [formatCompact(unmatchedModelCount ?? 0)])}
-                    </span>
-                    <span aria-hidden="true" className="hidden @max-[250px]/kpi:inline">
-                      {formatCompact(unmatchedModelCount ?? 0)}
-                    </span>
-                  </button>
-                ) : null}
-              </span>
-            ) : null
-          }
-          value={<AnimatedMetricValue value={totals.cost} format={formatUsd} />}
-          delta={delta(totals.cost, previous?.cost)}
-          deltaTone={costTone}
-          detail={rangeDays ? t("{0}/day", [formatUsd(totals.cost / rangeDays)]) : undefined}
-          divided
-        >
-          <Sparkline
-            values={daily.map((bucket) => bucket.cost)}
-            firstLabel={firstLabel}
-            lastLabel={lastLabel(last ? formatUsd(last.cost) : "")}
-          />
-        </Metric>
-        <Metric
           label={t("Sessions")}
           value={<AnimatedMetricValue value={totals.sessions} format={formatInt} />}
           delta={delta(totals.sessions, previous?.sessions)}
@@ -280,7 +201,7 @@ export function OverviewSummary({
         </Metric>
       </div>
 
-      <div className="border-t border-[var(--console-border)] bg-[var(--console-bg)] px-6 py-4">
+      <div className="rounded-b-lg border-t border-[var(--console-border)] bg-[var(--console-bg)] px-6 py-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-[13px] font-semibold text-[var(--console-text)]">
             {t("Token composition")}
@@ -326,6 +247,6 @@ export function OverviewSummary({
           ))}
         </dl>
       </div>
-    </Panel>
+    </CollapsibleCard>
   );
 }

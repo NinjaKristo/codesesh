@@ -747,12 +747,10 @@ async fn serve(
             return Err(error);
         }
     };
-    let pricing_task = pricing_refresh::spawn(
-        pricing_controller,
-        runtime.clone(),
-        logger.clone(),
-        codesesh_core::pricing::MODELS_DEV_URL,
-    );
+    // Prices are local only; reconcile saved costs with them once at startup.
+    if let Ok(snapshot) = pricing_controller.snapshot() {
+        pricing_refresh::reprice_history(&runtime, snapshot);
+    }
     let result = if let (Some(cert), Some(key)) = (args.tls_cert, args.tls_key) {
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let config = axum_server::tls_rustls::RustlsConfig::from_pem_file(cert, key)
@@ -843,7 +841,6 @@ async fn serve(
         signal_task.abort();
         serve_result
     };
-    pricing_task.abort();
     runtime.shutdown().await?;
     logger.info("cli.shutdown", &serde_json::json!({"phase":"server"}));
     result?;

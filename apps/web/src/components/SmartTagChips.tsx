@@ -1,5 +1,4 @@
 import { t } from "../i18n/translate";
-import { useLocale } from "../hooks/useLocale";
 import type { SmartTag } from "@codesesh/contract";
 import { cn } from "../lib/utils";
 
@@ -15,8 +14,6 @@ export function SmartTagChips({
   limit?: number;
   className?: string;
 }) {
-  useLocale();
-
   if (!tags || tags.length === 0) return null;
 
   const visible = tags.slice(0, limit);

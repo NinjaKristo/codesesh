@@ -1,31 +1,31 @@
-# CodeSesh 扫描、缓存与定价刷新
+# CodeSesh scanning, caching and price refresh
 
-## 扫描流水线与并发边界
+## Scan pipeline and concurrency boundaries
 
-- Web 模式启动时先从 SQLite 恢复不可变快照提供查询，后台核对源数据；`--json` 模式完成一次扫描写入缓存后输出并退出。
-- 同一 Agent 的扫描由互斥锁串行执行，跨 Agent 共享有界并发；运行中服务的缓存写入经唯一 SQLite writer 事务提交会话、消息、派生事实、FTS 与 checkpoint，提交成功后再发布内存快照与 SSE。
-- `crates/codesesh-core/src/agents.rs` 的 `parser_version(agent)` 是缓存失效键：只要某适配器的解析输出语义变化，必须提升对应 `parser_version`，否则已有未修改源文件的暖缓存不会重解析。
-- 来源把工具调用与结果分成不同记录时，统一使用 `crates/codesesh-core/src/agents/tool_calls.rs` 配对与结算中断调用，适配器不另写重复配对规则。
+- On startup, Web mode restores an immutable snapshot from SQLite to serve queries and reconciles source data in the background. `--json` mode completes one scan, writes the cache, prints and exits.
+- Scans of one Agent run serially under a mutex; different Agents share bounded concurrency. A running service writes its cache through the single SQLite writer, committing sessions, messages, derived facts, FTS and checkpoints in a transaction, then publishes the in-memory snapshot and SSE after success.
+- `parser_version(agent)` in `crates/codesesh-core/src/agents.rs` is the cache invalidation key. Any change in the meaning of an adapter's parsed output must raise its `parser_version`; otherwise a warm cache of unmodified source files is not parsed again.
+- When a source stores tool calls and results as separate records, use `crates/codesesh-core/src/agents/tool_calls.rs` to pair them and settle interrupted calls. Adapters do not write their own pairing rules.
 
-## 增量读取、监听与取消
+## Incremental reads, watching and cancellation
 
-- 文件事件仅作为刷新提示，不直接修改会话。伴随索引、父子会话和共享元数据变化会扩展受影响范围；无法安全缩小范围时回退到重扫该来源。
-- 数据库来源不把数据库 mtime 变化直接解释为某行删除，而是按会话键与内容指纹增量识别变更；同时观察主库、WAL 和 journal，忽略 `-shm`。
-- `notify` 监听已存在的数据根目录（尚不存在时监听最近现有祖先），目录创建/替换/移动/删除后重建监听，重复路径归并。普通文件事件安排下一轮刷新，不中断正在提交的批次。
-- 显式刷新与退出使旧扫描失效；writer 在提交前检查取消状态，被拒绝批次必须丢弃未提交增量状态并从持久化 baseline 恢复，不得推进 checkpoint。
+- File events are only refresh hints and never change sessions directly. Changes to companion indexes, parent/child sessions and shared metadata widen the affected scope. If the scope cannot be narrowed safely, rescan the source.
+- For database sources, a changed database mtime does not mean a row was deleted. Changes are identified incrementally by session key and content fingerprint. The main database, WAL and journal are watched; `-shm` is ignored.
+- `notify` watches existing data roots (or the nearest existing ancestor when a root does not exist yet). Watches are rebuilt after a directory is created, replaced, moved or deleted, and duplicate paths are merged. Ordinary file events schedule the next refresh and do not interrupt a batch being committed.
+- An explicit refresh or exit invalidates older scans. The writer checks for cancellation before committing. A rejected batch must discard uncommitted incremental state, restore the persisted baseline and not advance the checkpoint.
 
-## 回填、checkpoint 与来源移除
+## Backfill, checkpoints and source removal
 
-- 首次核对按启动时间窗优先处理源清单，再分批回填完整历史。checkpoint 记录清单签名、偏移、epoch 与定价代际，仅在清单、解析器版本与代际全部一致时恢复偏移，并与批次在同一事务中提交。
-- 不完整批次必须推进 checkpoint（运行时拒绝无进展循环）。列表时间窗不等于缓存 TTL，不会使窗外历史失效。
-- **来源消失 vs 明确删除**：用户移除 Agent 或其来源目录后，保留已采集缓存，不把来源不存在视为失败或删除；只有源目录可用且扫描结果明确确认单个来源不存在时，才进入 `removed`。读取或解析失败始终保留已有缓存并报告错误。
-- 启动时验证持久化来源指纹（数据根目录、解析器版本、定价代际、内容指纹），匹配项直接复用不占批次预算。Pi 文件指纹额外包含 `parentSession` 与父 header 关系，父文件变化会触发子文件重解析而父正文追加不影响子指纹。
-- **Codex 压缩与归档**：同时扫描 `sessions/` 与 `archived_sessions/` 下的 `rollout-*.jsonl` 与流式解码的 `rollout-*.jsonl.zst`；以未压缩 JSONL 路径为逻辑源键，两者共存时明文优先，跨目录移动保持会话引用不变，损坏压缩流导致扫描失败而非发布半份替换。
+- The first reconciliation processes the source list within the startup time window first, then backfills full history in batches. A checkpoint records the list signature, offset, epoch and pricing generation. The offset is restored only when the list, parser version and generations all match, and it is committed in the same transaction as the batch.
+- An incomplete batch must advance the checkpoint (the runtime rejects loops without progress). The list time window is not a cache TTL and does not invalidate history outside it.
+- **Vanished source vs. confirmed deletion**: after a user removes an Agent or its source directory, keep the collected cache and treat the missing source as neither a failure nor a deletion. An item enters `removed` only when the source directory is available and the scan clearly confirms that single source no longer exists. Read or parse failures always keep the existing cache and report an error.
+- On startup, persisted source fingerprints (data root, parser version, pricing generation, content fingerprint) are verified; matches are reused without spending the batch budget. A Pi file fingerprint also includes `parentSession` and the parent header relation, so a changed parent causes children to be parsed again while appended parent text does not affect the child fingerprint.
+- **Codex compression and archives**: scan `rollout-*.jsonl` and stream-decoded `rollout-*.jsonl.zst` under both `sessions/` and `archived_sessions/`. The uncompressed JSONL path is the logical source key. Plain text wins when both exist, moving between directories keeps the session reference, and a damaged compressed stream fails the scan instead of publishing half a replacement.
 
-## 价格缓存与历史重算
+## Price cache and historical repricing
 
-- 单机服务与 Hub 启动即用本地价格（无缓存时用内置价），后台检查缓存并每 6 小时重检；缺失或超过 24 小时从 `models.dev` 拉取，`POST /api/pricing/refresh` 可强制刷新；失败时沿用上一份可用价格。`--json` 仅用本地价；Worker 只上传计价输入。
-- `Pricing`（`crates/codesesh-core/src/pricing.rs`）由官方目录与用户状态库 `model_price_overrides` 两层合成，覆盖规则优先。有已知正用量时，按有效价算出零费用仍记为 `CostSource::Estimated`；缺失用量保持未知。手工缓存写入价适用于所有缓存时长；`remap` 仅映射到已有官方价模型。
-- 扫描批次使用固定价格快照，writer 发布前持定价读锁并用 `PricingSnapshot::with_latest` 重算。官方价或有效覆盖变化产生新代际，通过 `Runtime::reprice_all` 每批最多 32 个会话基于缓存计价输入重算（不重解析正文或重建 FTS），可与 Worker 上传/单机扫描交替执行；已有记录成本优先于估算。
-- 未匹配模型统计由 `crates/codesesh-core/src/analytics/unmatched.rs` 按窗口独立提供，不阻塞覆盖规则读取；仅当消息用量与 head 对齐且每条消息展示模型一致时使用 `session_usage_bucket`，否则按会话活动时间读取 `meta_json` 中的 head 计价输入避免重复累计。
-- 详情读取已提交的 SQLite 消息；追加消息时停留底部的视图跟随新内容，阅读历史时保持锚点与已测高度。
+- The standalone service and the Hub use only local prices: a saved price cache if one exists, otherwise the bundled prices. Nothing is downloaded. A Worker uploads only pricing inputs.
+- `Pricing` (`crates/codesesh-core/src/pricing.rs`) combines the official catalog with `model_price_overrides` from the user state database; overrides win. When known usage is positive, a zero cost at the effective price is still recorded as `CostSource::Estimated`; missing usage stays unknown. A manual cache write price applies to every cache duration. `remap` can map only to a model that already has an official price.
+- A scan batch uses a fixed price snapshot. Before publishing, the writer holds the pricing read lock and recalculates with `PricingSnapshot::with_latest`. A change in official prices or effective overrides creates a new generation, and `Runtime::reprice_all` recalculates from cached pricing inputs in batches of at most 32 sessions (without parsing bodies again or rebuilding FTS), interleaving with Worker uploads/standalone scans. Existing recorded cost takes precedence over estimates.
+- Statistics on unmatched models come from `crates/codesesh-core/src/analytics/unmatched.rs` per window and do not block reading override rules. `session_usage_bucket` is used only when message usage matches the head and every message shows the same model; otherwise head pricing inputs in `meta_json` are read by session activity time to avoid counting twice.
+- Details read committed SQLite messages. When messages are appended, a view at the bottom follows new content; while reading history, the anchor and measured heights stay in place.

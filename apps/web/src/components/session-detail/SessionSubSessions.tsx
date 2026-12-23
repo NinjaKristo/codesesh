@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SessionHead } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { formatInt, formatRelativeTime } from "../../lib/format";
 import { getSessionHeadReferenceKey, getSessionRoutePath } from "../../lib/session-indexes";
@@ -11,7 +10,6 @@ import { Collapsible } from "../ui/collapsible";
 import { ArrowUpRight, ChevronDown, GitBranch } from "../ui/icons";
 
 export function SessionSubSessions({ childSessions }: { childSessions: SessionHead[] }) {
-  useLocale();
   const [expanded, setExpanded] = useState(true);
 
   if (childSessions.length === 0) return null;

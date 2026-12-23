@@ -2,7 +2,7 @@ import { render, screen, cleanup, act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { createQueryWrapper } from "../../test/query-wrapper";
-import { NodeSummary } from "../app/SidebarFooter";
+import { NodeSummary } from "../app/HubFooter";
 import { SessionSourceDetails } from "./SessionSourceDetails";
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Drive node status responses over time without a Hub server.

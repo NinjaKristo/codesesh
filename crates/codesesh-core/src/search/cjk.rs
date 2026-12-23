@@ -1,11 +1,12 @@
 use super::{
     parser::{QueryTerm, parse_terms},
     reader::{HEAD_COLUMNS, MESSAGE_MATCH_SCAN_LIMIT},
+    snippet::TermMatcher,
     sql,
 };
 use crate::model::SessionHead;
 use anyhow::Result;
-use regex::{Regex, RegexBuilder};
+use regex::Regex;
 use rusqlite::{Connection, params_from_iter, types::Value};
 use std::{
     borrow::Cow,
@@ -168,7 +169,7 @@ pub(super) fn is_han_char(ch: char) -> bool {
     HAN.is_match(ch.encode_utf8(&mut buf))
 }
 
-pub(crate) fn is_camel_boundary(prev: u8, curr: u8, next: Option<u8>) -> bool {
+fn is_camel_boundary(prev: u8, curr: u8, next: Option<u8>) -> bool {
     (prev.is_ascii_lowercase() && curr.is_ascii_uppercase())
         || (prev.is_ascii_digit() && curr.is_ascii_uppercase())
         || (prev.is_ascii_uppercase()
@@ -238,27 +239,107 @@ pub(crate) fn index_parts(text: &str) -> (Cow<'_, str>, String) {
     (index_text(text), split_code_tokens(text))
 }
 
-fn fts_expr(term: &QueryTerm, primary_col: &str) -> String {
-    let has_han = contains_han(&term.text);
-    let indexed = index_text(&term.text);
-    let escaped = indexed.replace('"', "\"\"");
-    let prefix = !term.quoted
-        && term
-            .text
-            .chars()
-            .last()
-            .is_some_and(|ch| ch.is_alphanumeric() && !is_han_char(ch));
-    let phrase = if prefix {
-        format!("\"{escaped}\"*")
+/// Which FTS table a term is looked up in.
+#[derive(Clone, Copy)]
+enum Target {
+    Title,
+    Message,
+}
+
+impl Target {
+    fn column(self) -> &'static str {
+        match self {
+            Self::Title => "title",
+            Self::Message => "content_text",
+        }
+    }
+
+    fn vocabulary(self) -> &'static str {
+        match self {
+            Self::Title => "session_title_vocab",
+            Self::Message => "message_vocab",
+        }
+    }
+}
+
+// FTS5 has no suffix index, so `*word` lists the matching vocabulary instead. Very short
+// fragments can match more of it than one query should carry; the most used words win.
+const VOCABULARY_LIMIT: usize = 2_000;
+
+fn quote_fts(text: &str) -> String {
+    format!("\"{}\"", text.replace('"', "\"\""))
+}
+
+/// The FTS query that finds every row a term can match, or `None` when no row can.
+fn fts_expr(connection: &Connection, term: &QueryTerm, target: Target) -> Result<Option<String>> {
+    let column = target.column();
+    let runs = term.word_runs();
+    if !term.is_wildcard() || runs.is_empty() {
+        return Ok(Some(format!(
+            "{column}:{}",
+            quote_fts(&index_text(&term.text))
+        )));
+    }
+    let mut parts = Vec::with_capacity(runs.len());
+    for run in runs {
+        let word = quote_fts(&index_text(run.text));
+        parts.push(if run.open_start && !contains_han(run.text) {
+            let words = vocabulary_words(connection, run.text, run.open_end, target)?;
+            if words.is_empty() {
+                return Ok(None);
+            }
+            format!(
+                "({})",
+                words
+                    .iter()
+                    .map(|word| quote_fts(word))
+                    .collect::<Vec<_>>()
+                    .join(" OR ")
+            )
+        } else if run.open_end {
+            format!("{word}*")
+        } else {
+            word
+        });
+    }
+    Ok(Some(format!("{column}:({})", parts.join(" AND "))))
+}
+
+fn vocabulary_words(
+    connection: &Connection,
+    ending: &str,
+    open_end: bool,
+    target: Target,
+) -> Result<Vec<String>> {
+    let ending = ending.to_lowercase();
+    let filter = if open_end {
+        "instr(term, ?1) > 0"
     } else {
-        format!("\"{escaped}\"")
+        "substr(term, -length(?1)) = ?1"
     };
-    let single_alnum_token =
-        !term.quoted && !has_han && term.text.chars().all(char::is_alphanumeric);
-    if single_alnum_token {
-        phrase
+    let mut statement = connection.prepare_cached(&format!(
+        "SELECT term FROM {} WHERE {filter} ORDER BY doc DESC LIMIT {VOCABULARY_LIMIT}",
+        target.vocabulary()
+    ))?;
+    Ok(statement
+        .query_map([ending], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+/// FTS drops punctuation and combines wildcard parts loosely, so those terms are checked
+/// against the text itself. A single word or `word*` is already exact.
+fn text_check(term: &QueryTerm) -> Option<TermMatcher> {
+    let runs = term.word_runs();
+    let stars = if term.is_wildcard() {
+        term.text.matches('*').count()
     } else {
-        format!("{primary_col}:{phrase}")
+        0
+    };
+    let one_word = runs.len() == 1 && runs[0].text.len() + stars == term.text.len();
+    if one_word && !contains_han(&term.text) {
+        None
+    } else {
+        TermMatcher::new(term)
     }
 }
 
@@ -301,16 +382,22 @@ impl DirectTerm {
         if term.text.is_empty() {
             return None;
         }
-        if term.text.bytes().all(|b| b.is_ascii_alphanumeric()) {
-            let re = regex::bytes::RegexBuilder::new(&regex::escape(&term.text))
+        let prefix = term.is_wildcard();
+        let word = if prefix {
+            term.text.trim_end_matches('*')
+        } else {
+            &term.text
+        };
+        if !word.is_empty() && word.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            let re = regex::bytes::RegexBuilder::new(&regex::escape(word))
                 .case_insensitive(true)
                 .unicode(false)
                 .build()
                 .ok()?;
-            Some(if term.quoted {
-                Self::AsciiExact(re)
-            } else {
+            Some(if prefix {
                 Self::AsciiPrefix(re)
+            } else {
+                Self::AsciiExact(re)
             })
         } else if term.text.chars().all(is_han_char) {
             Some(Self::PureHan(term.text.clone()))
@@ -330,10 +417,10 @@ impl DirectTerm {
     // Probe without `*` for AsciiPrefix so FTS5 never runs slow prefix expansion just to test
     // whether a term is high-frequency; exact hits are a lower bound on prefix hits.
     fn probe_fts_query(&self, term: &QueryTerm) -> String {
-        match self {
-            Self::AsciiPrefix(_) => format!("\"{}\"", term.text.replace('"', "\"\"")),
-            Self::AsciiExact(_) | Self::PureHan(_) => fts_expr(term, "content_text"),
-        }
+        format!(
+            "content_text:{}",
+            quote_fts(&index_text(term.text.trim_end_matches('*')))
+        )
     }
 
     fn matches(&self, text: &str) -> DirectMatch {
@@ -407,16 +494,7 @@ fn matches_ascii_token(text: &str, re: &regex::bytes::Regex, exact: bool) -> Dir
                     TokenBoundary::Uncertain => uncertain = true,
                 }
             }
-            TokenBoundary::Word => {
-                if !exact
-                    && is_camel_boundary(bytes[i - 1], bytes[i], bytes.get(i + 1).copied())
-                    && (i + 1..end).all(|k| {
-                        !is_camel_boundary(bytes[k - 1], bytes[k], bytes.get(k + 1).copied())
-                    })
-                {
-                    return DirectMatch::Match;
-                }
-            }
+            TokenBoundary::Word => {}
             TokenBoundary::Uncertain => {
                 uncertain = true;
             }
@@ -512,7 +590,7 @@ struct TermData {
     title_hits: HashSet<i64>,
     // session_rowid -> Vec<(message_index, message_rowid)>
     message_hits: HashMap<i64, Vec<(i64, i64)>>,
-    han_pattern: Option<Regex>,
+    text_check: Option<TermMatcher>,
 }
 
 impl TermData {
@@ -534,7 +612,7 @@ impl TermData {
         session_rowid: i64,
         cached_title: &mut Option<String>,
     ) -> Result<bool> {
-        let Some(pattern) = &self.han_pattern else {
+        let Some(pattern) = &self.text_check else {
             return Ok(self.has_session(session_rowid));
         };
         if self.title_hits.contains(&session_rowid) {
@@ -576,7 +654,7 @@ struct RankedCandidate {
 fn title_match_rowids(
     connection: &Connection,
     title_hits: &[HashSet<i64>],
-    han_patterns: &[Option<Regex>],
+    text_checks: &[Option<TermMatcher>],
     groups: &[Vec<usize>],
 ) -> Result<HashSet<i64>> {
     let mut candidates = HashSet::new();
@@ -597,8 +675,8 @@ fn title_match_rowids(
             }
         }
     }
-    let any_han = han_patterns.iter().any(Option::is_some);
-    if !any_han || candidates.is_empty() {
+    let any_check = text_checks.iter().any(Option::is_some);
+    if !any_check || candidates.is_empty() {
         return Ok(candidates);
     }
     let titles = fetch_titles(connection, &candidates)?;
@@ -611,7 +689,7 @@ fn title_match_rowids(
             groups.iter().any(|group| {
                 group.iter().all(|&idx| {
                     title_hits[idx].contains(&rowid)
-                        && han_patterns[idx]
+                        && text_checks[idx]
                             .as_ref()
                             .is_none_or(|pattern| pattern.is_match(title))
                 })
@@ -835,33 +913,16 @@ pub(super) fn search_candidates(
     }
 
     let mut extra_cache = ExtraFilterCache::new(&parts);
-    let han_patterns: Vec<Option<Regex>> = unique_terms
-        .iter()
-        .map(|term| {
-            if contains_han(&term.text) {
-                Ok(Some(
-                    RegexBuilder::new(&regex::escape(&term.text))
-                        .case_insensitive(true)
-                        .build()?,
-                ))
-            } else {
-                Ok(None)
-            }
-        })
-        .collect::<Result<_>>()?;
+    let text_checks: Vec<Option<TermMatcher>> = unique_terms.iter().map(text_check).collect();
     let title_hits: Vec<HashSet<i64>> = unique_terms
         .iter()
-        .map(|term| {
-            query_title_hits(
-                connection,
-                &fts_expr(term, "title"),
-                &eligible,
-                &mut extra_cache,
-            )
+        .map(|term| match fts_expr(connection, term, Target::Title)? {
+            Some(query) => query_title_hits(connection, &query, &eligible, &mut extra_cache),
+            None => Ok(HashSet::new()),
         })
         .collect::<Result<_>>()?;
     let verified_title_matches =
-        title_match_rowids(connection, &title_hits, &han_patterns, &groups)?;
+        title_match_rowids(connection, &title_hits, &text_checks, &groups)?;
 
     if verified_title_matches.len() >= limit {
         let mut ranked_titles: Vec<(f64, i64)> = verified_title_matches
@@ -897,10 +958,10 @@ pub(super) fn search_candidates(
 
     let bounds = eligible.message_rowid_bounds(connection, &parts)?;
 
-    // Fast path for single-term non-Han queries: retain top-`limit` sessions and their earliest
+    // Fast path for single-word queries: retain top-`limit` sessions and their earliest
     // hits in a single pass without building a 150k-entry HashMap or re-scanning FTS.
-    if unique_terms.len() == 1 && han_patterns[0].is_none() {
-        return search_single_non_han_term(
+    if unique_terms.len() == 1 && text_checks[0].is_none() {
+        return search_single_word(
             connection,
             &unique_terms[0],
             &title_hits[0],
@@ -913,24 +974,27 @@ pub(super) fn search_candidates(
 
     let mut term_data: Vec<Option<TermData>> = (0..unique_terms.len()).map(|_| None).collect();
     let mut title_hits_opt: Vec<Option<HashSet<i64>>> = title_hits.into_iter().map(Some).collect();
-    let mut han_patterns_opt: Vec<Option<Regex>> = han_patterns;
+    let mut text_checks_opt = text_checks;
     for group in &groups {
         for &idx in group {
             if term_data[idx].is_none() {
-                let message_query = fts_expr(&unique_terms[idx], "content_text");
-                let han_pattern = han_patterns_opt[idx].take();
-                let message_hits = query_message_hits(
-                    connection,
-                    &message_query,
-                    han_pattern.is_none(),
-                    &bounds,
-                    &eligible,
-                    &mut extra_cache,
-                )?;
+                let check = text_checks_opt[idx].take();
+                let message_hits = match fts_expr(connection, &unique_terms[idx], Target::Message)?
+                {
+                    Some(query) => query_message_hits(
+                        connection,
+                        &query,
+                        check.is_none(),
+                        &bounds,
+                        &eligible,
+                        &mut extra_cache,
+                    )?,
+                    None => HashMap::new(),
+                };
                 term_data[idx] = Some(TermData {
                     title_hits: title_hits_opt[idx].take().unwrap_or_default(),
                     message_hits,
-                    han_pattern,
+                    text_check: check,
                 });
             }
             if term_data[idx].as_ref().is_some_and(TermData::is_empty) {
@@ -973,10 +1037,10 @@ pub(super) fn search_candidates(
         return Ok(Vec::new());
     }
 
-    let any_han = term_data
+    let any_check = term_data
         .iter()
         .flatten()
-        .any(|data| data.han_pattern.is_some());
+        .any(|data| data.text_check.is_some());
 
     let mut ranked = Vec::with_capacity(candidate_rowids.len());
     for rowid in candidate_rowids {
@@ -1007,7 +1071,7 @@ pub(super) fn search_candidates(
             break;
         }
         if !candidate.title_match
-            && any_han
+            && any_check
             && !accepts_session(
                 connection,
                 candidate.rowid,
@@ -1087,7 +1151,7 @@ impl<'a> ExtraFilterCache<'a> {
     }
 }
 
-fn search_single_non_han_term(
+fn search_single_word(
     connection: &Connection,
     term: &QueryTerm,
     title_hits: &HashSet<i64>,
@@ -1103,7 +1167,8 @@ fn search_single_non_han_term(
     ranked_titles.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
 
     let remaining = limit.saturating_sub(ranked_titles.len());
-    if remaining == 0 || matches!(bounds, MessageRowidBounds::Empty) {
+    let message_query = fts_expr(connection, term, Target::Message)?.unwrap_or_default();
+    if remaining == 0 || message_query.is_empty() || matches!(bounds, MessageRowidBounds::Empty) {
         ranked_titles.truncate(limit);
         return build_matched_sessions(
             connection,
@@ -1118,7 +1183,6 @@ fn search_single_non_han_term(
         );
     }
 
-    let message_query = fts_expr(term, "content_text");
     let mut top_heap: BinaryHeap<MinActivityEntry> = BinaryHeap::with_capacity(remaining + 1);
     let mut top_hits: HashMap<i64, BinaryHeap<(i64, i64)>> = HashMap::with_capacity(remaining + 1);
     let mut cutoff: Option<MinActivityEntry> = None;

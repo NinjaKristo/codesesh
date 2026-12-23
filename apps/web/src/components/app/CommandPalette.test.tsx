@@ -347,7 +347,7 @@ describe("CommandPalette", () => {
 
     const preview = screen.getByRole("complementary", { name: "Result preview" });
     expect(within(preview).getByText(/8 messages/)).toBeTruthy();
-    expect(within(preview).getByText(/\$1\.25/)).toBeTruthy();
+    expect(within(preview).queryByText(/\$/)).toBeNull();
     expect(within(preview).getByText("Claude Code")).toBeTruthy();
     expect(within(preview).getByText("proj-claude-1")).toBeTruthy();
     expect(within(preview).getByRole("button", { name: /Open session/ })).toBeTruthy();

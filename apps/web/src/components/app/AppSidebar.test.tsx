@@ -45,7 +45,7 @@ function createActions(overrides: Partial<AppSidebarActions> = {}): AppSidebarAc
     onRetryBookmarks: vi.fn(),
     onOpenSearch: vi.fn(),
     onChangeTheme: vi.fn(),
-    onShowShortcuts: vi.fn(),
+    onManageNodes: vi.fn(),
     ...overrides,
   };
 }
@@ -78,7 +78,6 @@ function buildSidebarElement(
             shortcutHelpOpen: false,
             hubEnabled: false,
             sessionCount: 0,
-            theme: "system",
             ...model,
           }}
           actions={actions}

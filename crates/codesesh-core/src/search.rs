@@ -4,7 +4,7 @@ mod file_activity;
 mod parser;
 mod reader;
 pub use file_activity::{FileActivityOptions, list_file_activity};
-use reader::{search_files, search_prepared};
+use reader::{FileQuery, search_files, search_prepared};
 mod snippet;
 mod sql;
 
@@ -106,22 +106,18 @@ pub fn execute(
     if options.limit == Some(0) {
         return Ok(Vec::new());
     }
-    let file_query = options.file.clone().unwrap_or_else(|| {
-        if !parsed.has_qualifiers && !query.is_empty() {
-            parsed.text.clone()
-        } else {
-            String::new()
-        }
-    });
-    let sessions = if !file_query.is_empty() && parsed.text.is_empty() {
+    let sessions = if options.file.is_some() && parsed.text.is_empty() {
         Vec::new()
     } else {
         search_prepared(connection, &parsed.text, &options)?
     };
-    if file_query.is_empty() {
+    let file_results = if let Some(file) = &options.file {
+        search_files(connection, FileQuery::Path(file), &options)?
+    } else if !parsed.has_qualifiers && !parsed.text.is_empty() {
+        search_files(connection, FileQuery::Words(&parsed.text), &options)?
+    } else {
         return Ok(sessions);
-    }
-    let file_results = search_files(connection, &file_query, &options)?;
+    };
     let matching_text: HashSet<_> = sessions.iter().map(|r| r.reference.clone()).collect();
     let filter_text = !parsed.text.is_empty() && options.file.is_some();
     let mut seen = HashSet::new();
@@ -540,10 +536,6 @@ impl<'a> TermPrefilter<'a> {
         Self { matcher, escape_re }
     }
 
-    fn is_enabled(&self) -> bool {
-        !matches!(self.matcher, PrefilterMatcher::None) && self.escape_re.is_some()
-    }
-
     fn priority(&self) -> u8 {
         match self.matcher {
             PrefilterMatcher::ExactUtf8(_) => 0,
@@ -570,23 +562,36 @@ pub fn find_session_message_matches(
     reference: &SessionReference,
     query: &str,
 ) -> Result<Vec<usize>> {
-    let tokens = parser::split_tokens(query);
-    let any = tokens.iter().any(|token| token.eq_ignore_ascii_case("OR"));
-    let terms: Vec<_> = tokens
-        .iter()
-        .filter(|token| !token.eq_ignore_ascii_case("OR"))
-        .map(|token| parser::unwrap_value(token).to_lowercase())
-        .filter(|term| !term.is_empty())
-        .collect();
-    if terms.is_empty() {
+    let groups = parser::parse_terms(query);
+    if groups.is_empty() {
         return Ok(Vec::new());
     }
-    let mut prefilters: Vec<_> = terms.iter().map(|term| TermPrefilter::new(term)).collect();
-    // For AND queries, test SIMD ExactUtf8 (e.g. CJK) terms first to reject misses earliest.
-    if !any {
-        prefilters.sort_by_key(TermPrefilter::priority);
-    }
-    let can_prefilter_any = prefilters.iter().all(TermPrefilter::is_enabled);
+    let terms = snippet::Terms::parse(query);
+    // The longest plain word of each term is enough to rule a message out cheaply.
+    let words: Vec<Vec<String>> = groups
+        .iter()
+        .map(|group| {
+            group
+                .iter()
+                .filter_map(|term| {
+                    let runs = term.word_runs();
+                    let word = runs
+                        .iter()
+                        .map(|run| run.text)
+                        .max_by_key(|text| text.len());
+                    word.map(str::to_lowercase)
+                })
+                .collect()
+        })
+        .collect();
+    let prefilters: Vec<Vec<TermPrefilter>> = words
+        .iter()
+        .map(|group| {
+            let mut group: Vec<_> = group.iter().map(|word| TermPrefilter::new(word)).collect();
+            group.sort_by_key(TermPrefilter::priority);
+            group
+        })
+        .collect();
     let mut statement = connection.prepare_cached(
         "SELECT message_index, parts_json, parts_format_version FROM messages WHERE source_node_id=? AND agent_name=? AND session_id=? ORDER BY message_index",
     )?;
@@ -599,24 +604,15 @@ pub fn find_session_message_matches(
     while let Some(row) = rows.next()? {
         let index: i64 = row.get(0)?;
         let raw = crate::storage::body::unpack(row.get_ref(1)?)?;
-        let skip = if any {
-            can_prefilter_any && prefilters.iter().all(|pf| pf.definitely_absent(&raw))
-        } else {
-            prefilters.iter().any(|pf| pf.definitely_absent(&raw))
-        };
-        if skip {
+        if prefilters
+            .iter()
+            .all(|group| group.iter().any(|word| word.definitely_absent(&raw)))
+        {
             continue;
         }
         let content_text =
             find_message_text(crate::storage::body::decode_parts(&raw, row.get(2)?)?);
-        let lower = content_text.to_lowercase();
-        let mut hits = terms.iter().map(|term| lower.contains(term));
-        let matched = if any {
-            hits.any(|hit| hit)
-        } else {
-            hits.all(|hit| hit)
-        };
-        if index >= 0 && matched {
+        if index >= 0 && terms.matches(&content_text) {
             indices.push(index as usize);
         }
     }

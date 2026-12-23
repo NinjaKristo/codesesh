@@ -304,6 +304,14 @@ pub fn ensure_with_progress(
             altered?;
         }
     }
+    let tool_cols = columns(db, "message_tools")?;
+    for (col, default) in [("calls", 1), ("errors", 0)] {
+        if !tool_cols.contains(col) {
+            db.execute_batch(&format!(
+                "ALTER TABLE message_tools ADD COLUMN {col} INTEGER NOT NULL DEFAULT {default}"
+            ))?;
+        }
+    }
     if !exists(db, "session_file_activity_path_fts")? {
         db.execute_batch("BEGIN IMMEDIATE")?;
         let repaired = (|| -> Result<()> {
@@ -379,6 +387,11 @@ pub fn ensure_with_progress(
                 "model_usage_bucket_index_v1",
                 "CREATE INDEX IF NOT EXISTS idx_session_usage_bucket_model ON session_usage_bucket(model,bucket_start,input_tokens,output_tokens,reasoning_tokens) WHERE model<>''",
             ),
+            (
+                "search_vocabulary_v1",
+                include_str!("search-vocabulary.sql"),
+            ),
+            ("message_tool_calls_v1", include_str!("tool-calls.sql")),
             (
                 "pi_automated_messages_v1",
                 "INSERT OR IGNORE INTO pending_reindex SELECT source_node_id,agent_name,session_id FROM sessions WHERE agent_name='pi'",
@@ -859,7 +872,7 @@ fn backfill_legacy_projections(db: &Connection, version: i64) -> Result<()> {
                         .filter(|name| !name.is_empty())
                     {
                         db.execute(
-                            "INSERT OR IGNORE INTO message_tools VALUES(?,?,?,?,?)",
+                            "INSERT OR IGNORE INTO message_tools(source_node_id,agent_name,session_id,message_index,tool_name) VALUES(?,?,?,?,?)",
                             params![
                                 reference.source_node_id,
                                 reference.agent_name,
@@ -910,10 +923,10 @@ mod tests {
     fn migrates_legacy_json_heads_without_losing_metadata() {
         let db = Connection::open_in_memory().unwrap();
         db.execute_batch("CREATE TABLE cache_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL); INSERT INTO cache_meta VALUES('version','3'); CREATE TABLE cached_sessions(agent_name TEXT,session_id TEXT,session_json TEXT,meta_json TEXT);").unwrap();
-        db.execute("INSERT INTO cached_sessions VALUES('codex','legacy',?,?)",params![r#"{"title":"历史记录","directory":"/project","time_created":12,"stats":{"message_count":5,"total_input_tokens":8,"total_output_tokens":3,"total_cost":0.2}}"#,r#"{"sourcePath":"/source.jsonl"}"#]).unwrap();
+        db.execute("INSERT INTO cached_sessions VALUES('codex','legacy',?,?)",params!["{\"title\":\"\u{5c65}\u{6b74}\u{8a18}\u{9332}\",\"directory\":\"/project\",\"time_created\":12,\"stats\":{\"message_count\":5,\"total_input_tokens\":8,\"total_output_tokens\":3,\"total_cost\":0.2}}",r#"{"sourcePath":"/source.jsonl"}"#]).unwrap();
         ensure(&db, None).unwrap();
         let heads = super::super::snapshot::load(&db).unwrap();
-        assert_eq!(heads[0].title, "历史记录");
+        assert_eq!(heads[0].title, "\u{5c65}\u{6b74}\u{8a18}\u{9332}");
         assert_eq!(heads[0].stats.message_count, 5);
         assert_eq!(
             db.query_row("SELECT source_path FROM sessions", [], |row| row

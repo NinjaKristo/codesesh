@@ -12,7 +12,7 @@ const target = targetFor();
 const dir = join(output, target.target);
 const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
 assert.equal(manifest.version, version);
-const install = mkdtempSync(join(tmpdir(), "codesesh npm 中文 space "));
+const install = mkdtempSync(join(tmpdir(), "codesesh npm ünïcode space "));
 try {
   writeFileSync(
     join(install, "package.json"),

@@ -1,5 +1,4 @@
 import { useFluidHover } from "../../hooks/useFluidHover";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import {
   lazy,
@@ -42,7 +41,8 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Link } from "react-router-dom";
 import type { Theme } from "../../hooks/useUiPreferences";
 import { cn } from "../../lib/utils";
-import { SidebarFooter } from "./SidebarFooter";
+import { HubFooter } from "./HubFooter";
+import { ThemeToggle } from "./ThemeToggle";
 
 declare const __APP_VERSION__: string;
 
@@ -105,8 +105,6 @@ function NavLabel({ children }: { children: ReactNode }) {
 }
 
 function ScanAwareEmptyState({ scanning, empty }: { scanning: string; empty: string }) {
-  useLocale();
-
   const scanStatus = useScanStatus();
   return (
     <span className="block px-3 py-1.5 text-xs text-[var(--console-muted)]">
@@ -122,8 +120,6 @@ function ProjectNavList({
   projects: ApiProjectGroup[];
   selectedProjectNavigationId: string | null;
 }) {
-  useLocale();
-
   const visibleProjects = projects.slice(0, SIDEBAR_PROJECT_LIMIT);
   const selectedProject = selectedProjectNavigationId
     ? projects.find((project) => {
@@ -187,10 +183,6 @@ export interface AppSidebarViewModel {
   hubEnabled: boolean;
   sessionCount: number;
   /** `null` while unmatched models are still being counted. */
-  pricingAttentionCount?: number | null;
-  pricingError?: boolean;
-  theme: Theme;
-  soundEnabled?: boolean;
   singleKeyShortcutsEnabled?: boolean;
 }
 
@@ -205,16 +197,11 @@ export interface AppSidebarActions {
   onRetryProjects: () => void;
   onRetryBookmarks: () => void;
   onOpenSearch: () => void;
-  onOpenPricing?: () => void;
-  onManageNodes?: () => void;
+  onManageNodes: () => void;
   onChangeTheme: (theme: Theme) => void;
-  onChangeSoundEnabled?: (enabled: boolean) => void;
-  onShowShortcuts: () => void;
 }
 
 function SidebarFrame({ collapsed, children }: { collapsed: boolean; children: ReactNode }) {
-  useLocale();
-
   return (
     <aside
       aria-label={t("Primary navigation")}
@@ -247,10 +234,6 @@ export function AppSidebar({
     commandPaletteOpen = false,
     hubEnabled,
     sessionCount,
-    pricingAttentionCount,
-    pricingError,
-    theme,
-    soundEnabled,
     singleKeyShortcutsEnabled = true,
   },
   actions: {
@@ -264,17 +247,13 @@ export function AppSidebar({
     onRetryProjects,
     onRetryBookmarks,
     onOpenSearch,
-    onOpenPricing,
     onManageNodes,
     onChangeTheme,
-    onChangeSoundEnabled,
-    onShowShortcuts,
   },
 }: {
   model: AppSidebarViewModel;
   actions: AppSidebarActions;
 }) {
-  useLocale();
   const hoverRef = useFluidHover<HTMLUListElement>();
 
   const activeSessionReference =
@@ -341,16 +320,19 @@ export function AppSidebar({
             v{__APP_VERSION__}
           </small>
         </div>
-        <button
-          type="button"
-          aria-expanded="true"
-          aria-label={t("Collapse sidebar")}
-          title={t("Collapse sidebar")}
-          onClick={onCollapse}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--console-muted)] motion-hover hover:bg-[var(--console-sidebar-accent)] hover:text-[var(--console-text)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none"
-        >
-          <PanelLeftClose className="size-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <ThemeToggle onChangeTheme={onChangeTheme} />
+          <button
+            type="button"
+            aria-expanded="true"
+            aria-label={t("Collapse sidebar")}
+            title={t("Collapse sidebar")}
+            onClick={onCollapse}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--console-muted)] motion-hover hover:bg-[var(--console-sidebar-accent)] hover:text-[var(--console-text)] focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none"
+          >
+            <PanelLeftClose className="size-4" />
+          </button>
+        </div>
       </div>
       <button
         type="button"
@@ -608,20 +590,7 @@ export function AppSidebar({
           </section>
         ) : null}
       </ScrollArea>
-      <SidebarFooter
-        hubEnabled={hubEnabled}
-        sessionCount={sessionCount}
-        pricingAttentionCount={pricingAttentionCount}
-        pricingError={pricingError}
-        onOpenPricing={onOpenPricing}
-        onManageNodes={onManageNodes}
-        theme={theme}
-        onChangeTheme={onChangeTheme}
-        soundEnabled={soundEnabled}
-        onChangeSoundEnabled={onChangeSoundEnabled}
-        singleKeyShortcutsEnabled={singleKeyShortcutsEnabled}
-        onShowShortcuts={onShowShortcuts}
-      />
+      {hubEnabled ? <HubFooter sessionCount={sessionCount} onManage={onManageNodes} /> : null}
     </SidebarFrame>
   );
 }

@@ -4,7 +4,6 @@ import { t } from "../../i18n/translate";
 import { CollectionSources } from "../CollectionStatus";
 import { X } from "../ui/icons";
 import { ScrollArea } from "../ui/scroll-area";
-import { useLocale } from "../../hooks/useLocale";
 import { usePopoverDialog } from "../../hooks/usePopoverDialog";
 import { useScanStatus } from "../../hooks/useScanStatus";
 import { formatScanStatusLabel, hasScanStatusIssue } from "../../lib/scan-format";
@@ -16,8 +15,6 @@ export function ScanStatusNotice({
   visible: boolean;
   issuesOnly?: boolean;
 }) {
-  useLocale();
-
   const scanStatus = useScanStatus();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<{ bottom: number; right: number; maxHeight: number }>({

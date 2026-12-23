@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { playSound } from "../lib/sound";
 import { Dialog } from "@base-ui/react/dialog";
@@ -39,16 +38,12 @@ interface SessionAliasDialogProps {
 }
 
 export function SessionAliasDialog(props: SessionAliasDialogProps) {
-  useLocale();
-
   const { target } = props;
   const stateKey = target ? `${target.agentKey}/${target.sessionId}` : "closed";
   return <SessionAliasDialogState key={stateKey} {...props} />;
 }
 
 function SessionAliasDialogState({ target, onClose, onSave, onRemove }: SessionAliasDialogProps) {
-  useLocale();
-
   const [alias, setAlias] = useState(() => target?.displayTitle ?? target?.title ?? "");
   const [submission, setSubmission] = useState<Submission>({ status: "editing" });
   // Identifies the request this mounted dialog is waiting on, so a result that

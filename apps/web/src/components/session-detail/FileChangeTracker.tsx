@@ -1,12 +1,11 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
+import { CollapsibleCard } from "../ui/collapsible-card";
 import { useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
   FilePenLine,
   FileSearch,
-  FileText,
   LoaderCircle,
   NotebookPen,
   XCircle,
@@ -37,8 +36,6 @@ export function FileChangeTracker({
   onJumpToAnchor: SessionAnchorScrollHandler;
   embedded?: boolean;
 }) {
-  useLocale();
-
   const sections = [
     { key: "read" as const, label: t("Read"), Icon: FileSearch, items: summary.read },
     { key: "edit" as const, label: t("Edit"), Icon: FilePenLine, items: summary.edit },
@@ -73,16 +70,16 @@ export function FileChangeTracker({
   const totalItems = getFileTrackerItemCount(summary);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] shadow-[var(--shadow-raised)]">
-      <div className="flex min-h-[43px] items-center justify-between gap-2 border-b border-[var(--console-border)] px-4 py-2.5">
-        <span className="flex items-center gap-2 text-xs font-semibold text-[var(--console-text)]">
-          <FileText className="size-3.5 text-[var(--console-muted)]" />
-          {t("File Tracker")}
-        </span>
+    <CollapsibleCard
+      id="file-tracker"
+      title={t("File Tracker")}
+      meta={
         <span className="console-mono text-[10.5px] text-[var(--console-muted)]">{totalItems}</span>
-      </div>
+      }
+      className="overflow-hidden"
+    >
       {body}
-    </div>
+    </CollapsibleCard>
   );
 }
 
@@ -99,8 +96,6 @@ function FileTrackerSection({
   baseDirectory: string;
   onJumpToAnchor: SessionAnchorScrollHandler;
 }) {
-  useLocale();
-
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -152,8 +147,6 @@ function FileTrackerItem({
   baseDirectory: string;
   onJumpToAnchor: SessionAnchorScrollHandler;
 }) {
-  useLocale();
-
   const [currentIndex, setCurrentIndex] = useState(0);
 
   function jumpToIndex(nextIndex: number, behavior: SessionAnchorScrollBehavior) {

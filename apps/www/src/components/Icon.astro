@@ -144,7 +144,7 @@ const icons = {
   "volume-off": VolumeOffIcon,
 } satisfies Record<UiIconName, unknown>;
 
-// Hugeicons 的图形数据用 React 风格的 camelCase 属性，渲染原生 SVG 需转成 kebab-case。
+// Hugeicons graphic data uses React-style camelCase attributes; native SVG needs kebab-case.
 const body = icons[name]
   .map(([tag, attrs]) => {
     const rendered = Object.entries(attrs)

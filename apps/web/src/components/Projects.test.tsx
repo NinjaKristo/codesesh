@@ -109,11 +109,11 @@ describe("ProjectsOverview", () => {
             }),
           );
         }
-        if (sort === "cost") {
+        if (sort === "sessions") {
           return Promise.resolve(
             jsonResponse({
               projects: [projectB, projectA],
-              nextCursor: cursor ? undefined : "cost-page-2",
+              nextCursor: cursor ? undefined : "sessions-page-2",
               summary: defaultFirstPage.summary,
             }),
           );
@@ -167,13 +167,13 @@ describe("ProjectsOverview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByRole("link", { name: "beta" });
 
-    // Changing sort sends sort=cost to the server and resets pagination in the URL.
-    fireEvent.click(screen.getByRole("radio", { name: "Cost" }));
+    // Changing sort sends sort=sessions to the server and resets pagination in the URL.
+    fireEvent.click(screen.getByRole("radio", { name: "Sessions" }));
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
     expect(
-      requestedUrls.some((url) => url.includes("/api/projects?") && url.includes("sort=cost")),
+      requestedUrls.some((url) => url.includes("/api/projects?") && url.includes("sort=sessions")),
     ).toBe(true);
-    expect(screen.getByTestId("location-search").textContent).toBe("?range=7d&sort=cost");
+    expect(screen.getByTestId("location-search").textContent).toBe("?range=7d&sort=sessions");
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("beta"),
@@ -190,7 +190,7 @@ describe("ProjectsOverview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
     fireEvent.click(await screen.findByRole("button", { name: "Previous" }));
     expect(screen.getByTestId("location-search").textContent).toContain("cursor=cursor-page-2");
-    fireEvent.click(await screen.findByRole("radio", { name: "Cost" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Sessions" }));
 
     // Selecting a source node persists sourceNodeId in URL and propagates to project links.
     fireEvent.change(screen.getByRole("combobox", { name: "Source node" }), {
@@ -198,10 +198,12 @@ describe("ProjectsOverview", () => {
     });
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
     expect(
-      requestedUrls.some((url) => url.includes("sourceNodeId=office") && url.includes("sort=cost")),
+      requestedUrls.some(
+        (url) => url.includes("sourceNodeId=office") && url.includes("sort=sessions"),
+      ),
     ).toBe(true);
     expect(screen.getByTestId("location-search").textContent).toBe(
-      "?range=7d&sort=cost&sourceNodeId=office",
+      "?range=7d&sort=sessions&sourceNodeId=office",
     );
     expect(screen.getByRole("link", { name: "beta" }).getAttribute("href")).toBe(
       "/projects/path/%2Fworkspace%2Fbeta?sourceNodeId=office",
@@ -223,7 +225,7 @@ describe("ProjectsOverview", () => {
     const { Wrapper } = createQueryWrapper();
     render(
       <Wrapper>
-        <MemoryRouter initialEntries={["/projects?sort=cost&page=2&cursor=bad-cursor"]}>
+        <MemoryRouter initialEntries={["/projects?sort=sessions&page=2&cursor=bad-cursor"]}>
           <LocationSearch />
           <ProjectsOverview
             window={{ from: 1, to: 2, days: 7 }}
@@ -237,7 +239,7 @@ describe("ProjectsOverview", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByTestId("location-search").textContent).toBe("?sort=cost"),
+      expect(screen.getByTestId("location-search").textContent).toBe("?sort=sessions"),
     );
     expect(await screen.findByText("alpha")).toBeTruthy();
   });

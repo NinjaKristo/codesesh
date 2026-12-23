@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { renderHighlightedText } from "../HighlightedText";
 import type { ScrollTrackOverlayContext } from "../ui/scroll-area";
@@ -180,8 +179,6 @@ export function SessionScrollTrackOverlay({
   onSelectFindMatch,
   onJumpToTurn,
 }: SessionScrollTrackOverlayProps) {
-  useLocale();
-
   const { viewport, trackHeight, scrollTop, scrollHeight, clientHeight, zoneHovered, dragging } =
     context;
   const pointerY = context.pointerY;

@@ -112,7 +112,7 @@ fn snapshot_validation_preserves_chunks_for_a_valid_retry() {
         .unwrap();
     let mut session = crate::storage::tests::source(dir.path(), "chunked");
     session.detail.messages[0].parts = vec![crate::model::MessagePart::Text {
-        text: "中文 🔎".repeat(40_000),
+        text: "\u{65e5}\u{672c} 🔎".repeat(40_000),
         time_created: None,
     }];
     let mut batch = ScanBatch {

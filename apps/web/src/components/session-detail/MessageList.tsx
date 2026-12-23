@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import {
   useCallback,
   useEffect,
@@ -61,8 +60,6 @@ export function MessageList({
   anchorRegistry,
   followTail = true,
 }: MessageListProps) {
-  useLocale();
-
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const { containerRef: transcriptRef, captureAnchor } = useTranscriptScroll(
     messages,
@@ -142,8 +139,6 @@ function VirtualizedMessageList({
   onCommitMeasurements: () => number | undefined;
   captureAnchor: () => void;
 }) {
-  const locale = useLocale();
-
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollParentRef = useRef<ScrollParent | null>(null);
   const pendingMeasureFrameRef = useRef(0);
@@ -297,49 +292,37 @@ function VirtualizedMessageList({
     [heightIndex, messages, measuredHeights, onCommitMeasurements],
   );
 
-  const virtualItems = useMemo(
-    () => {
-      if (messages.length === 0) return [];
-      void measurementVersion;
+  const virtualItems = useMemo(() => {
+    if (messages.length === 0) return [];
+    void measurementVersion;
 
-      const localStart = Math.max(0, viewport.scrollTop - viewport.listTop);
-      const localEnd = localStart + viewport.height;
-      const startIndex = Math.max(
-        0,
-        heightIndex.firstEndAfter(localStart) - VIRTUALIZED_MESSAGE_OVERSCAN,
-      );
-      const endIndex = Math.min(
-        messages.length,
-        heightIndex.firstStartAfter(localEnd) + VIRTUALIZED_MESSAGE_OVERSCAN,
-      );
+    const localStart = Math.max(0, viewport.scrollTop - viewport.listTop);
+    const localEnd = localStart + viewport.height;
+    const startIndex = Math.max(
+      0,
+      heightIndex.firstEndAfter(localStart) - VIRTUALIZED_MESSAGE_OVERSCAN,
+    );
+    const endIndex = Math.min(
+      messages.length,
+      heightIndex.firstStartAfter(localEnd) + VIRTUALIZED_MESSAGE_OVERSCAN,
+    );
 
-      const items: Array<{ index: number; start: number }> = [];
-      for (let index = startIndex; index < endIndex; index += 1) {
-        items.push({ index, start: heightIndex.startAt(index) });
-      }
+    const items: Array<{ index: number; start: number }> = [];
+    for (let index = startIndex; index < endIndex; index += 1) {
+      items.push({ index, start: heightIndex.startAt(index) });
+    }
 
-      const forcedIndex = forcedItem?.heightIndex === heightIndex ? forcedItem.index : null;
-      for (const index of [measurementAnchor, forcedIndex]) {
-        if (index != null && index >= 0 && index < messages.length) {
-          if (!items.some((item) => item.index === index)) {
-            items.push({ index, start: heightIndex.startAt(index) });
-            items.sort((a, b) => a.start - b.start);
-          }
+    const forcedIndex = forcedItem?.heightIndex === heightIndex ? forcedItem.index : null;
+    for (const index of [measurementAnchor, forcedIndex]) {
+      if (index != null && index >= 0 && index < messages.length) {
+        if (!items.some((item) => item.index === index)) {
+          items.push({ index, start: heightIndex.startAt(index) });
+          items.sort((a, b) => a.start - b.start);
         }
       }
-      return items;
-    },
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [
-      locale,
-      forcedItem,
-      measurementAnchor,
-      heightIndex,
-      measurementVersion,
-      messages.length,
-      viewport,
-    ],
-  );
+    }
+    return items;
+  }, [forcedItem, measurementAnchor, heightIndex, measurementVersion, messages.length, viewport]);
 
   useEffect(() => {
     if (measurementAnchor === undefined) return;
@@ -427,8 +410,6 @@ function VirtualizedMessageRow({
   onMeasure: (index: number, height: number) => void;
   children: ReactNode;
 }) {
-  useLocale();
-
   const rowRef = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {

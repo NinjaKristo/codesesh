@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 
 export function ResourceLoadFailure({
@@ -12,8 +11,6 @@ export function ResourceLoadFailure({
   onRetry: () => void;
   className?: string;
 }) {
-  useLocale();
-
   return (
     <div
       role="alert"

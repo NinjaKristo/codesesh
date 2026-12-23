@@ -15,11 +15,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { findAgent, type AgentCatalog } from "../../lib/agents";
 import { fetchSearchResults } from "../../lib/api";
-import { formatCompact, formatInt, formatRelativeTime, formatUsd } from "../../lib/format";
+import { formatCompact, formatInt, formatRelativeTime } from "../../lib/format";
 import { resolveProjectDisplayName } from "../../lib/projects";
 import { searchResultPath } from "../../lib/search";
 import { getSessionDisplayTitle } from "../../lib/session-title";
@@ -122,8 +121,6 @@ export function CommandPalette({
   bookmarkedSessions,
   timeWindow = null,
 }: CommandPaletteProps) {
-  useLocale();
-
   const navigate = useNavigate();
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -341,7 +338,7 @@ export function CommandPalette({
         id: "nav:full-search",
         section: "navigation",
         title: t("Open full search"),
-        description: t("Filter by agent, project, tag, tool, or cost"),
+        description: t("Filter by agent, project, tag, or tool"),
         icon: "search",
         target: "full-search",
       },
@@ -820,8 +817,7 @@ export function CommandPalette({
                         ·{" "}
                         {t("{0} messages", [
                           formatInt(selectedSession.session.stats.message_count),
-                        ])}{" "}
-                        · {formatUsd(selectedSession.session.stats.total_cost)}
+                        ])}
                       </p>
                     </div>
 

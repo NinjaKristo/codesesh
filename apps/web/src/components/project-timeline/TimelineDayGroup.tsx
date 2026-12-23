@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * One calendar day on the project timeline: a group row with the day's counts,
@@ -28,8 +27,6 @@ export function TimelineDayGroup({
   onToggle: (routeKey: string) => void;
   onOpen: (reference: SessionReference) => void;
 }) {
-  useLocale();
-
   return (
     <>
       <tbody data-scroll-group={day.label} className="block md:table-row-group">

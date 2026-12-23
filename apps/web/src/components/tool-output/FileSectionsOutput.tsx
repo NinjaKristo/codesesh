@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { CodeHighlighter } from "./CodeHighlighter";
 import type { FileSectionItem } from "./types";
@@ -58,8 +57,6 @@ function renderSectionContent(section: FileSectionItem, highlightQuery?: string)
 }
 
 export function FileSectionsOutput({ sections, highlightQuery }: FileSectionsOutputProps) {
-  useLocale();
-
   return (
     <div className="space-y-3">
       {sections.map((section) => (

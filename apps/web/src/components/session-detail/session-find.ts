@@ -1,7 +1,9 @@
 import {
   buildHighlightPattern,
+  buildTermPattern,
   isTextContentBlock,
   matchesHighlightPattern,
+  parseSearchTerms,
 } from "../../lib/search-highlight";
 import { buildBlockTimelineAnchorId, buildMessageTimelineAnchorId } from "./timeline";
 import type { FilteredSessionMessage } from "./toc";
@@ -66,30 +68,14 @@ export function extractMatchSnippet(text: string, pattern: RegExp | null): strin
 }
 
 interface ParsedSessionFindQuery {
-  terms: string[];
-  any: boolean;
+  groups: RegExp[][];
   pattern: RegExp | null;
 }
 
 function parseSessionFindQuery(query: string): ParsedSessionFindQuery {
-  const normalized = query.trim();
-  if (!normalized) return { terms: [], any: false, pattern: null };
-
-  const rawTokens = normalized.match(/"[^"]+"|\S+/g) ?? [];
-  const any = rawTokens.some((token) => /^OR$/i.test(token));
-  const terms = Array.from(
-    new Set(
-      rawTokens
-        .filter((token) => !/^OR$/i.test(token))
-        .map((token) => token.replace(/^"|"$/g, "").trim().toLowerCase())
-        .filter(Boolean),
-    ),
-  );
-
   return {
-    terms,
-    any,
-    pattern: buildHighlightPattern(normalized),
+    groups: parseSearchTerms(query).map((group) => group.map(buildTermPattern)),
+    pattern: buildHighlightPattern(query),
   };
 }
 
@@ -117,11 +103,7 @@ function appendValueText(value: unknown, out: string[], depth = 0): void {
 }
 
 function matchesParsedQuery(text: string, parsed: ParsedSessionFindQuery): boolean {
-  if (parsed.terms.length === 0 || !text) return false;
-  const lower = text.toLowerCase();
-  return parsed.any
-    ? parsed.terms.some((term) => lower.includes(term))
-    : parsed.terms.every((term) => lower.includes(term));
+  return parsed.groups.some((group) => group.every((pattern) => pattern.test(text)));
 }
 
 function resolveBlockKind(
@@ -140,7 +122,7 @@ export function collectLoadedSessionFindMatches(
   query: string,
 ): LoadedSessionFindMatch[] {
   const parsed = parseSessionFindQuery(query);
-  if (parsed.terms.length === 0) return [];
+  if (parsed.groups.length === 0) return [];
 
   const matches: LoadedSessionFindMatch[] = [];
 

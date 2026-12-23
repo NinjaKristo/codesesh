@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SessionDetail } from "@codesesh/contract";
@@ -21,7 +20,6 @@ export function InteractiveReceipt({
   session,
   minWidthQuery = "(min-width: 0px)",
 }: InteractiveReceiptProps) {
-  const locale = useLocale();
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exportError, setExportError] = useState(false);
@@ -30,11 +28,7 @@ export function InteractiveReceipt({
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const hitSurfaceRef = useRef<HTMLDivElement | null>(null);
   const simulationRef = useRef<InteractiveReceiptSimulation | null>(null);
-  const payload = useMemo(
-    () => createReceiptPayload(session),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Display formatters read the active locale.
-    [locale, session],
-  );
+  const payload = useMemo(() => createReceiptPayload(session), [session]);
   const payloadRef = useRef(payload);
 
   useLayoutEffect(() => {
@@ -146,8 +140,6 @@ export function InteractiveReceipt({
               name: t("Session total"),
               provider: "",
               rows: payload.rows,
-              cost: payload.totalCost,
-              estimated: payload.estimated,
             },
           ].map((model) => (
             <table key={`${model.name}/${model.provider}`}>
@@ -158,7 +150,6 @@ export function InteractiveReceipt({
                 <tr>
                   <th>{t("Usage")}</th>
                   <th>{t("Tokens")}</th>
-                  <th>{t("Cost")} (USD)</th>
                 </tr>
               </thead>
               <tbody>
@@ -166,24 +157,15 @@ export function InteractiveReceipt({
                   <tr key={row.label}>
                     <th>{row.label}</th>
                     <td>{row.tokens ?? "—"}</td>
-                    <td>{row.cost ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot>
-                <tr>
-                  <th>{model.estimated ? t("Estimated subtotal") : t("Subtotal")}</th>
-                  <td />
-                  <td>{model.cost ?? "—"}</td>
-                </tr>
-              </tfoot>
             </table>
           ))}
           <p>
             {t("Total tokens")}: {payload.totalTokens}
           </p>
           <p>{t("Cache is included in input; counted once.")}</p>
-          {payload.missingCosts && <p>{t("— Price breakdown unavailable")}</p>}
         </div>
         <div ref={anchorRef} className="relative" style={{ height: receiptHeight(payload) + 64 }}>
           <canvas

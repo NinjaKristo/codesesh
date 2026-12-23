@@ -1,6 +1,5 @@
 import { t } from "../i18n/translate";
 import {
-  buildSessionTree,
   isProjectIdentityKind,
   isSmartTag,
   sessionRoutePath,
@@ -8,28 +7,17 @@ import {
   type SearchResult,
 } from "@codesesh/contract";
 import type { SearchRequestOptions } from "./api";
-import { type SessionIndexes, getSessionAgentKey, getSessionReferenceKey } from "./session-indexes";
+import { type SessionIndexes, getSessionAgentKey } from "./session-indexes";
 import {
   getProjectIdentityKey,
   isGitRemoteFallbackDisplayName,
   resolveProjectDisplayName,
 } from "./projects";
-import type { CostRangeId, SearchFilterState, SearchProjectOption } from "../components/app/types";
+import type { SearchFilterState, SearchProjectOption } from "../components/app/types";
 
 export const SEARCH_RESULT_LIMIT = 50;
 
-export const COST_RANGE_OPTIONS: Array<{
-  id: CostRangeId;
-  label: string;
-  costMin: number;
-}> = [
-  { id: "paid", label: "Cost > $0", costMin: 0.000001 },
-  { id: "one_plus", label: "Cost >= $1", costMin: 1 },
-  { id: "ten_plus", label: "Cost >= $10", costMin: 10 },
-];
-
 const FILE_ACTIVITY_KINDS = new Set<FileActivityKind>(["read", "edit", "write", "delete"]);
-const COST_RANGE_IDS = new Set<CostRangeId>(COST_RANGE_OPTIONS.map((option) => option.id));
 
 const SEARCH_URL_PARAM_KEYS = [
   "search",
@@ -58,14 +46,6 @@ function parseFileActivityKind(value: string | null): FileActivityKind | undefin
   return undefined;
 }
 
-function parseCostRangeId(value: string | null): CostRangeId | undefined {
-  if (!value) return undefined;
-  for (const id of COST_RANGE_IDS) {
-    if (id === value) return id;
-  }
-  return undefined;
-}
-
 export function readSearchUrlState(params: URLSearchParams): SearchUrlState {
   const query = (params.get("q") ?? "").trim();
   const sourceNodeId = params.get("source")?.trim() || undefined;
@@ -80,7 +60,6 @@ export function readSearchUrlState(params: URLSearchParams): SearchUrlState {
   const tag = isSmartTag(rawTag) ? rawTag : undefined;
   const tool = params.get("tool")?.trim() || undefined;
   const fileKind = parseFileActivityKind(params.get("fileKind")?.trim() ?? null);
-  const costRange = parseCostRangeId(params.get("cost")?.trim() ?? null);
 
   const filters: SearchFilterState = {};
   if (sourceNodeId) filters.sourceNodeId = sourceNodeId;
@@ -89,7 +68,6 @@ export function readSearchUrlState(params: URLSearchParams): SearchUrlState {
   if (tag) filters.tag = tag;
   if (tool) filters.tool = tool;
   if (fileKind) filters.fileKind = fileKind;
-  if (costRange) filters.costRange = costRange;
 
   const hasFilters = Object.keys(filters).length > 0;
   const active = params.has("search") || query.length > 0 || hasFilters;
@@ -137,10 +115,6 @@ export function writeSearchUrlState(
     next.set("fileKind", state.filters.fileKind);
     wroteSearchParam = true;
   }
-  if (state.filters.costRange) {
-    next.set("cost", state.filters.costRange);
-    wroteSearchParam = true;
-  }
   if (!wroteSearchParam) {
     next.set("search", "1");
   }
@@ -164,10 +138,7 @@ interface SearchProjectOptionsInput {
   projectDisplayNames?: ReadonlyMap<string, string>;
 }
 
-export function buildSearchRequestOptions(
-  filters: SearchFilterState,
-  costMin: number | undefined,
-): SearchRequestOptions {
+export function buildSearchRequestOptions(filters: SearchFilterState): SearchRequestOptions {
   return {
     agent: filters.agent,
     sourceNodeId: filters.sourceNodeId,
@@ -176,7 +147,6 @@ export function buildSearchRequestOptions(
     tag: filters.tag,
     tool: filters.tool,
     fileKind: filters.fileKind,
-    costMin,
   };
 }
 
@@ -190,7 +160,6 @@ export function usesServerSearch(activeQuery: string, filters: SearchFilterState
 export function buildLocalRecentResults(
   sessionIndexes: SessionIndexes,
   filters: SearchFilterState,
-  costMin: number | undefined,
 ): SearchResult[] {
   const agentSessions = filters.agent ? (sessionIndexes.byAgent.get(filters.agent) ?? []) : null;
   const projectIdentityKey = filters.project ? getProjectIdentityKey(filters.project) : undefined;
@@ -203,8 +172,6 @@ export function buildLocalRecentResults(
         ? agentSessions
         : projectSessions
       : (agentSessions ?? projectSessions ?? sessionIndexes.sessionsByActivity);
-  const inclusiveCosts =
-    costMin === undefined ? null : buildSessionTree(sessionIndexes.sessionsByActivity).byRouteKey;
   const results: SearchResult[] = [];
 
   for (const sessionItem of sourceSessions) {
@@ -218,16 +185,6 @@ export function buildLocalRecentResults(
       continue;
     }
     if (filters.tag && !sessionItem.smart_tags?.includes(filters.tag)) continue;
-    const cost =
-      inclusiveCosts?.get(
-        getSessionReferenceKey({
-          agentName: agentKey,
-          sessionId: sessionItem.reference.sessionId,
-          sourceNodeId: sessionItem.reference.sourceNodeId,
-        }),
-      )?.inclusiveStats.cost ?? sessionItem.stats.total_cost;
-    if (costMin !== undefined && cost < costMin) continue;
-
     results.push({
       reference: sessionItem.reference,
       session: sessionItem,

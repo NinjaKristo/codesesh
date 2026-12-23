@@ -1,16 +1,16 @@
-# Rust 原生制品验证
+# Verifying native Rust artifacts
 
-版本以根 `Cargo.toml` workspace 版本为唯一来源；支持的四个原生目标与 `@codesesh/cli-*` 平台包定义在 `crates/codesesh-cli/npm/targets.json`（打包脚本在 `scripts/rust/`）。
+The workspace version in the root `Cargo.toml` is the only version source. The four supported native targets and the `@codesesh/cli-*` platform packages are defined in `crates/codesesh-cli/npm/targets.json` (packaging scripts are in `scripts/rust/`).
 
-## 平台支持边界
+## Supported platforms
 
-- 支持目标：`aarch64-apple-darwin`、`x86_64-apple-darwin`、`x86_64-unknown-linux-gnu`、`x86_64-pc-windows-msvc`。
-- **Linux 最低要求 glibc 2.35**：CI 与 Release 固定在 Ubuntu 22.04 原生 runner 构建并校验 `getconf GNU_LIBC_VERSION`；不支持更旧 glibc、musl 或 Linux arm64。npm 平台包的 `libc` 元数据不能替代实际 runner 验收。
-- **交叉编译不替代运行验收**：四个目标必须消费同一份先构建好的 Web 静态资源，并在各自目标平台完成构建与验收。
+- Targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`.
+- **Linux requires glibc 2.35 or later**: CI and Release build on native Ubuntu 22.04 runners and check `getconf GNU_LIBC_VERSION`. Older glibc, musl and Linux arm64 are not supported. The `libc` metadata in the npm platform package does not replace acceptance on a real runner.
+- **Cross-compiling does not replace running**: all four targets must consume the same prebuilt static Web assets, and each must be built and accepted on its own platform.
 
-## 打包与验收约束
+## Packaging and acceptance constraints
 
-- **零安装脚本与零回退**：npm 主包模板位于 `crates/codesesh-cli/npm/`，所有 `optionalDependencies` 绑定精确 workspace 版本；launcher 仅定位平台包、校验版本并转发参数/环境/stdio/信号/退出码，无 postinstall、无网络下载、无编译器依赖、无旧后端回退。
-- **架构与哈希校验**：`scripts/rust/pack.mjs` 打包前校验 ELF/Mach-O/PE 架构，打包后解压 npm 与原生归档验证与输入二进制 SHA-256 一致；`scripts/rust/packaging.test.mjs` 覆盖错误架构/截断文件负例。
-- **脱离仓库的真实安装验收**：`scripts/rust/smoke.mjs`（带 `--contracts`）在带空格与中文的仓库外临时目录以 `--ignore-scripts` 离线安装，同时验证直接二进制与 npm launcher 的版本、帮助、缺包错误、后端进程契约（扫描/HTTP/SSE/持久化/退出）与内嵌 Web 资源；纯安装 smoke 不能替代 `--contracts`。
-- **发布集合核验**：汇总四目标产物目录后运行 `scripts/rust/verify-set.mjs`，校验四目标齐全、版本一致、四份主包字节一致及各平台真实 `smoke-report.json` 完整，产出 `release-set.json`。
+- **No install scripts, no fallback**: the main npm package template is in `crates/codesesh-cli/npm/`, and every `optionalDependencies` entry is pinned to the exact workspace version. The launcher only locates the platform package, checks the version and forwards arguments/environment/stdio/signals/exit codes. It has no postinstall, network download, compiler dependency or fallback to an old backend.
+- **Architecture and hash checks**: `scripts/rust/pack.mjs` checks the ELF/Mach-O/PE architecture before packing, then unpacks the npm and native archives and confirms the SHA-256 matches the input binary. `scripts/rust/packaging.test.mjs` covers wrong architectures and truncated files.
+- **Real installation outside the repository**: `scripts/rust/smoke.mjs` (with `--contracts`) installs offline with `--ignore-scripts` in a temporary directory outside the repository whose path contains spaces and non-ASCII characters. It checks the version, help and missing-package errors of both the direct binary and the npm launcher, the backend process contract (scan/HTTP/SSE/persistence/exit) and the embedded Web assets. An install-only smoke test does not replace `--contracts`.
+- **Checking the release set**: after gathering the artifacts of all four targets, run `scripts/rust/verify-set.mjs` to check that all targets are present, versions match, the four main packages are byte-identical and each platform's real `smoke-report.json` is complete. It produces `release-set.json`.

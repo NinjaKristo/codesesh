@@ -3,7 +3,7 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use anyhow::{Context, Result};
@@ -17,7 +17,6 @@ use super::{
 };
 
 pub const CACHE_TTL_MS: u64 = 24 * 60 * 60 * 1000;
-pub const MODELS_DEV_URL: &str = "https://models.dev/api.json";
 
 #[derive(Debug)]
 pub struct PricingManager {
@@ -59,10 +58,6 @@ impl PricingManager {
         self.published.clone()
     }
 
-    pub(super) fn needs_refresh(&self) -> bool {
-        self.pending.is_none() && read_cache_prices(&self.path, true).is_none()
-    }
-
     pub(crate) fn stage_remote(&mut self, data: &Value) -> bool {
         if self.pending.is_some() {
             return false;
@@ -86,18 +81,6 @@ impl PricingManager {
         self.published = Pricing::from_official_and_overrides(official, &self.overrides);
         Ok(self.published.generation() != previous)
     }
-}
-
-pub(super) async fn fetch_remote(url: &str, timeout: Duration) -> Result<Value> {
-    Ok(reqwest::Client::builder()
-        .timeout(timeout)
-        .build()?
-        .get(url)
-        .send()
-        .await?
-        .error_for_status()?
-        .json()
-        .await?)
 }
 
 fn now_ms() -> f64 {

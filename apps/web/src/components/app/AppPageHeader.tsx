@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { Link, useNavigate } from "react-router-dom";
 import type { BreadcrumbItem, RouteHeaderModel } from "../../lib/build-route-header-model";
@@ -84,7 +83,6 @@ export function AppPageHeader({
   actions?: ReactNode;
   mobileUtility?: ReactNode;
 }) {
-  useLocale();
   const crumbs = route.breadcrumbs;
 
   return (

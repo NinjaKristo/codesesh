@@ -27,12 +27,10 @@ export function OverviewProjectKpisSkeleton() {
       aria-hidden
       className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] sm:gap-3"
     >
-      {[0, 1, 2, 3, 4].map((slot) => (
+      {[0, 1, 2, 3].map((slot) => (
         <div
           key={slot}
-          className={`flex min-w-0 flex-col gap-1.5 rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] px-3 py-2.5 shadow-[var(--shadow-raised)] sm:px-4 sm:py-3.5 ${
-            slot === 4 ? "col-span-2 sm:col-span-1" : ""
-          }`}
+          className={`flex min-w-0 flex-col gap-1.5 rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] px-3 py-2.5 shadow-[var(--shadow-raised)] sm:px-4 sm:py-3.5 ${""}`}
         >
           <Bar className="h-3 w-16" />
           <Bar className="h-7 w-24" />
@@ -46,8 +44,6 @@ export function OverviewProjectKpisSkeleton() {
 export function OverviewChartsSkeleton() {
   return (
     <>
-      <CardSkeleton bodyClassName="h-[300px] w-full" />
-
       <div className="grid gap-4 lg:grid-cols-2">
         <CardSkeleton bodyClassName="h-[300px] w-full" />
         <CardSkeleton bodyClassName="h-[300px] w-full" />
@@ -78,8 +74,8 @@ export function OverviewSkeleton({ embedded = false }: { embedded?: boolean }) {
       ) : null}
 
       <Panel className="overflow-hidden">
-        <div className="grid md:grid-cols-3">
-          {[0, 1, 2].map((slot) => (
+        <div className="grid md:grid-cols-2">
+          {[0, 1].map((slot) => (
             <div
               key={slot}
               className={

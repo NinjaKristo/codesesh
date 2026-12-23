@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocale } from "../hooks/useLocale";
 import { usePopoverDialog } from "../hooks/usePopoverDialog";
 import { t } from "../i18n/translate";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -12,13 +11,7 @@ import {
 } from "../hooks/useProjects";
 import { findAgent, type AgentCatalog } from "../lib/agents";
 import type { DashboardFilters, ProjectSort } from "../lib/api";
-import {
-  formatCompact,
-  formatMoney,
-  formatNumber,
-  formatRelativeTime,
-  formatUsdCompact,
-} from "../lib/format";
+import { formatCompact, formatNumber, formatRelativeTime } from "../lib/format";
 import { getProjectPath } from "../lib/projects";
 import { sessionRoutePath, type IndexedSession } from "../lib/session-indexes";
 import type { TimeWindowPreset } from "../lib/time-window";
@@ -29,6 +22,7 @@ import { ProjectTimeline } from "./project-timeline/ProjectTimeline";
 import { ResourceLoadFailure } from "./ResourceLoadFailure";
 import { BUTTON_OUTLINE_CLASS } from "./ui/dialog-styles";
 import { EmptyState } from "./ui/empty-state";
+import { CollapsibleCard } from "./ui/collapsible-card";
 import { Panel } from "./ui/panel";
 import { StickyHorizontalScroll } from "./ui/scroll-area";
 import { OverflowTooltip, OverflowTooltipGroup } from "./ui/overflow-tooltip";
@@ -39,7 +33,7 @@ import { cn } from "../lib/utils";
 import { SourceFilter } from "./nodes/SourceFilter";
 
 function parseProjectSort(raw: string | null): ProjectSort {
-  return raw === "sessions" || raw === "cost" ? raw : "latest";
+  return raw === "sessions" ? raw : "latest";
 }
 
 function windowParamKey(window: AppConfig["window"] | null): string | null {
@@ -93,21 +87,12 @@ function SummaryMetric({
   );
 }
 
-function ProjectsSummaryStrip({
-  sessions,
-  tokens,
-  cost,
-}: {
-  sessions: number;
-  tokens: number;
-  cost: number;
-}) {
+function ProjectsSummaryStrip({ sessions, tokens }: { sessions: number; tokens: number }) {
   const stripRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
 
   const sessionsText = formatNumber(sessions);
   const tokensText = formatCompact(tokens);
-  const costText = formatMoney(cost);
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
@@ -148,11 +133,15 @@ function ProjectsSummaryStrip({
       active = false;
       observer.disconnect();
     };
-  }, [costText, sessionsText, tokensText]);
+  }, [sessionsText, tokensText]);
 
   return (
     <div ref={stripRef}>
-      <Panel className="@container/projects-summary grid grid-cols-3 overflow-hidden">
+      <CollapsibleCard
+        id="projects-usage-summary"
+        title={t("Usage summary")}
+        bodyClassName="@container/projects-summary grid grid-cols-2"
+      >
         <SummaryMetric
           label={t("Sessions")}
           value={sessionsText}
@@ -166,14 +155,7 @@ function ProjectsSummaryStrip({
           compact={compact}
           className="border-l"
         />
-        <SummaryMetric
-          label={t("Total Cost")}
-          value={costText}
-          compactValue={formatUsdCompact(cost)}
-          compact={compact}
-          className="border-l"
-        />
-      </Panel>
+      </CollapsibleCard>
     </div>
   );
 }
@@ -346,8 +328,6 @@ export function ProjectsOverview({
   error: string | null;
   onRetry: () => void;
 }) {
-  useLocale();
-
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const savedCursors: unknown = location.state?.projectCursors;
@@ -459,8 +439,8 @@ export function ProjectsOverview({
         ) : (
           <div className="space-y-4">
             <span className="sr-only">{t("Loading projects...")}</span>
-            <Panel aria-hidden="true" className="grid grid-cols-3 overflow-hidden">
-              {[0, 1, 2].map((slot) => (
+            <Panel aria-hidden="true" className="grid grid-cols-2 overflow-hidden">
+              {[0, 1].map((slot) => (
                 <div
                   key={slot}
                   className={
@@ -550,11 +530,7 @@ export function ProjectsOverview({
           onRetry={retry}
         />
       ) : null}
-      <ProjectsSummaryStrip
-        sessions={page.summary.sessions}
-        tokens={page.summary.tokens}
-        cost={page.summary.cost}
-      />
+      <ProjectsSummaryStrip sessions={page.summary.sessions} tokens={page.summary.tokens} />
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         <SegmentedControl
@@ -565,21 +541,19 @@ export function ProjectsOverview({
           options={[
             { value: "latest", label: t("Latest Activity") },
             { value: "sessions", label: t("Sessions") },
-            { value: "cost", label: t("Cost") },
           ]}
         />
       </div>
 
-      <Panel className="overflow-clip">
+      <CollapsibleCard id="projects" title={t("Projects")} className="overflow-clip">
         <StickyHorizontalScroll viewportClassName="overflow-hidden md:overflow-x-auto">
-          <table className="block w-full text-left text-xs md:table md:min-w-[780px] md:table-fixed">
+          <table className="block w-full text-left text-xs md:table md:min-w-[680px] md:table-fixed">
             <caption className="sr-only">{t("Projects")}</caption>
             <colgroup className="hidden md:table-column-group">
               <col />
               <col className="w-[140px] lg:w-[22%]" />
               <col className="w-[84px]" />
               <col className="w-[88px]" />
-              <col className="w-[96px]" />
               <col className="w-[124px]" />
             </colgroup>
             <thead className="hidden md:table-header-group">
@@ -595,9 +569,6 @@ export function ProjectsOverview({
                 </th>
                 <th scope="col" className="px-3 py-2.5 text-right font-normal">
                   {t("Tokens")}
-                </th>
-                <th scope="col" className="px-3 py-2.5 text-right font-normal">
-                  {t("Cost")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 font-normal">
                   {t("Latest Activity")}
@@ -617,11 +588,11 @@ export function ProjectsOverview({
                   return (
                     <tr
                       key={`${project.identityKind}:${project.identityKey}`}
-                      className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1.5 border-b border-[var(--console-border)] px-3.5 py-3 last:border-b-0 hover:bg-[var(--console-surface-muted)] md:table-row md:p-0"
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 border-b border-[var(--console-border)] px-3.5 py-3 last:border-b-0 hover:bg-[var(--console-surface-muted)] md:table-row md:p-0"
                     >
                       <th
                         scope="row"
-                        className="col-span-3 block max-w-none min-w-0 p-0 text-left font-normal md:table-cell md:max-w-0 md:px-4 md:py-2.5"
+                        className="col-span-2 block max-w-none min-w-0 p-0 text-left font-normal md:table-cell md:max-w-0 md:px-4 md:py-2.5"
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <OverflowTooltip text={project.displayName} className="min-w-0 flex-1">
@@ -654,9 +625,6 @@ export function ProjectsOverview({
                       <td className="console-mono hidden px-3 py-2.5 text-right text-[var(--console-text)] md:table-cell">
                         {formatCompact(project.tokens)}
                       </td>
-                      <td className="console-mono block p-0 text-right text-[11.5px] font-medium text-[var(--console-text)] md:table-cell md:px-3 md:py-2.5 md:text-xs md:font-normal">
-                        {formatMoney(project.cost)}
-                      </td>
                       <td className="console-mono hidden px-4 py-2.5 whitespace-nowrap text-[var(--console-muted)] md:table-cell">
                         {formatRelativeTime(project.lastActivity)}
                       </td>
@@ -667,7 +635,7 @@ export function ProjectsOverview({
             </OverflowTooltipGroup>
           </table>
         </StickyHorizontalScroll>
-      </Panel>
+      </CollapsibleCard>
 
       <div className="flex items-center justify-between gap-3 text-xs text-[var(--console-muted)]">
         <span className="tabular-nums">
@@ -711,8 +679,6 @@ function ProjectHero({
   sourceNodeId?: string;
   onChangeSourceNode: (sourceNodeId?: string) => void;
 }) {
-  useLocale();
-
   const chipClass = (active: boolean) =>
     cn(
       "motion-hover inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:outline-none",
@@ -803,8 +769,6 @@ export function ProjectDashboardView({
   timeWindow: AppConfig["window"] | null;
   rangePreset: TimeWindowPreset;
 }) {
-  useLocale();
-
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const sourceNodeId = searchParams.get("sourceNodeId") || undefined;

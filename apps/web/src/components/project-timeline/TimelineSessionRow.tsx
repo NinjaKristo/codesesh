@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * One main session on the project timeline. Its numbers are inclusive of every
@@ -8,7 +7,7 @@ import { t } from "../../i18n/translate";
 import { useId } from "react";
 import type { SessionReference } from "@codesesh/contract";
 import { findAgent, type AgentCatalog } from "../../lib/agents";
-import { formatClockTime, formatCompact, formatInt, formatUsd } from "../../lib/format";
+import { formatClockTime, formatCompact, formatInt } from "../../lib/format";
 import type { SubSessionMode, TimelineRow } from "../../lib/session-timeline";
 import { cn } from "../../lib/utils";
 import { AgentIcon } from "../AgentIcon";
@@ -32,8 +31,6 @@ export function TimelineSessionRow({
   onToggle: (routeKey: string) => void;
   onOpen: (reference: SessionReference) => void;
 }) {
-  useLocale();
-
   const panelId = useId();
   const agent = findAgent(agentCatalog, row.agentKey);
   const agentName = agent?.displayName ?? row.agentKey;
@@ -84,7 +81,6 @@ export function TimelineSessionRow({
             <span className="text-[11px] text-[var(--console-muted)]">
               {formatClockTime(row.time)}
             </span>
-            <span className="font-medium text-[var(--console-text)]">{formatUsd(row.cost)}</span>
           </td>
           <td
             className={cn(
@@ -124,19 +120,6 @@ export function TimelineSessionRow({
                   className="motion-chevron size-3"
                 />
               </button>
-            ) : null}
-          </td>
-          <td
-            className={cn(
-              TIMELINE_CELL_CLASS,
-              "console-mono hidden pr-[18px] text-right text-xs whitespace-nowrap md:table-cell",
-            )}
-          >
-            {formatUsd(row.cost)}
-            {hasChildren ? (
-              <span className="block font-sans text-[10px] text-[var(--console-muted)]">
-                {t("incl. sub-sessions")}
-              </span>
             ) : null}
           </td>
         </tr>

@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * Visibility switch for sub-sessions on the project timeline. It only chooses
@@ -20,8 +19,6 @@ export function SubSessionModeSwitch({
   mode: SubSessionMode;
   onChange: (mode: SubSessionMode) => void;
 }) {
-  useLocale();
-
   return (
     <div className="flex items-center gap-2">
       <span className="console-eyebrow">{t("Sub-sessions")}</span>

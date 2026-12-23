@@ -1,5 +1,4 @@
 import type { RefObject } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { SlideNumber } from "../ui/animated-number";
 import { ChevronDown, ChevronUp, LoaderCircle, Search, X } from "../ui/icons";
@@ -34,8 +33,6 @@ export function SessionFindBar({
   onNext,
   onClose,
 }: SessionFindBarProps) {
-  useLocale();
-
   const hasQuery = query.trim().length > 0;
   const counterText = matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : "0 / 0";
 

@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { CodeHighlighter } from "./CodeHighlighter";
 import { CodeExecutionOutput } from "./CodeExecutionOutput";
@@ -22,8 +21,6 @@ interface ToolOutputRendererProps {
 }
 
 export function ToolOutputRenderer({ outputContent, highlightQuery }: ToolOutputRendererProps) {
-  useLocale();
-
   if (outputContent.kind === "code-execution") {
     return (
       <CodeExecutionOutput content={outputContent} highlightQuery={highlightQuery}>

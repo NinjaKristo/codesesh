@@ -55,12 +55,14 @@ fn facts_survive_restart_and_import_is_atomic() {
             },
         ])
         .unwrap();
-    state.upsert_alias(&reference("one"), "  会话  ").unwrap();
+    state
+        .upsert_alias(&reference("one"), "  \u{4f1a}\u{8a71}  ")
+        .unwrap();
     drop(state);
     let mut state = StateStore::open(&path).unwrap();
     assert_eq!(state.list_bookmarks().unwrap()[0], original);
     assert_eq!(state.list_bookmarks().unwrap()[1].bookmarked_at, 20.5);
-    assert_eq!(state.list_aliases().unwrap()[0].alias, "会话");
+    assert_eq!(state.list_aliases().unwrap()[0].alias, "\u{4f1a}\u{8a71}");
     state.db.execute_batch("CREATE TRIGGER reject_bookmark BEFORE INSERT ON bookmarks WHEN NEW.session_id='bad' BEGIN SELECT RAISE(ABORT,'reject'); END;").unwrap();
     assert!(
         state

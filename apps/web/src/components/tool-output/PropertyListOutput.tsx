@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { INITIAL_CONTENT_RENDER_BUDGETS } from "../../lib/content-render-budget";
 import { renderHighlightedText } from "../HighlightedText";
@@ -76,8 +75,6 @@ function PropertyValue({
   depth?: number;
   highlightQuery?: string;
 }) {
-  useLocale();
-
   const scalar = displayScalar(value);
   if (scalar != null) {
     return (
@@ -179,8 +176,6 @@ export function PropertyListOutput({
   items: PropertyItem[];
   highlightQuery?: string;
 }) {
-  useLocale();
-
   const segments = partitionPropertyItems(items);
 
   return (

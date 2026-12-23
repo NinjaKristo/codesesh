@@ -4,7 +4,7 @@ import type { AppConfig } from "@codesesh/contract";
 import { createPairingToken, fetchPairingStatus } from "../../lib/api";
 import { playSound } from "../../lib/sound";
 import { useNodeClock } from "../../hooks/useNodes";
-import { t } from "./pairing-messages";
+import { t } from "../../i18n/translate";
 import { NativeSelect } from "../ui/native-select";
 import { WorkerPassportIllustration } from "../ui/tactile-icons";
 import { nodeButton } from "./NodeDialog";

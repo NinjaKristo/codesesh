@@ -1,4 +1,3 @@
-import { useLocale } from "./hooks/useLocale";
 import { t } from "./i18n/translate";
 import {
   createBrowserRouter,
@@ -11,7 +10,6 @@ import App from "./App";
 import { appRouteChildren, validateRouteEncoding } from "./lib/app-routes";
 
 export function RouteErrorFallback() {
-  useLocale();
   const error = useRouteError();
   const message = isRouteErrorResponse(error)
     ? `${error.status} ${error.statusText}`

@@ -1,48 +1,46 @@
-import type { DashboardSmartTagStat, SmartTag } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
+import type { DashboardAgentToolStat, DashboardSmartTagStat, SmartTag } from "@codesesh/contract";
 import { t } from "../../i18n/translate";
-import { formatInt, formatUsd } from "../../lib/format";
+import { formatInt } from "../../lib/format";
 import { cn } from "../../lib/utils";
-import { Panel } from "../ui/panel";
+import { CollapsibleCard } from "../ui/collapsible-card";
+import type { AgentCatalog } from "../../lib/agents";
+import { OverviewToolCalls } from "./OverviewToolCalls";
 
 export function OverviewSmartTags({
   distribution,
+  toolCalls,
+  agentCatalog,
   onSelectTag,
 }: {
   distribution: readonly DashboardSmartTagStat[];
+  toolCalls: readonly DashboardAgentToolStat[];
+  agentCatalog: AgentCatalog;
   onSelectTag?: (tag: SmartTag) => void;
 }) {
-  useLocale();
-
-  const hasCost = distribution.some((entry) => entry.cost > 0);
-  const maxValue = Math.max(
-    ...distribution.map((entry) => (hasCost ? entry.cost : entry.sessions)),
-    0,
-  );
+  const ranked = distribution.toSorted((a, b) => b.sessions - a.sessions);
+  const maxValue = ranked[0]?.sessions ?? 0;
 
   return (
-    <Panel
-      role="region"
-      aria-label={t("Work types")}
-      data-testid="overview-smart-tags"
-      className="relative flex flex-col"
-    >
-      <div className="flex min-h-12 items-center gap-3 border-b border-[var(--console-border)] px-[18px] py-2.5">
-        <h3 className="text-sm font-semibold text-[var(--console-text)]">{t("Work types")}</h3>
-        {distribution.length > 0 ? (
-          <span className="ml-auto text-xs text-[var(--console-muted)] tabular-nums">
+    <CollapsibleCard
+      id="work-types"
+      title={t("Work types")}
+      testId="overview-smart-tags"
+      meta={
+        distribution.length > 0 ? (
+          <span className="text-xs text-[var(--console-muted)] tabular-nums">
             {t("{0} tags", [formatInt(distribution.length)])}
           </span>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       {distribution.length === 0 ? (
         <p className="px-[18px] py-8 text-center text-sm text-[var(--console-muted)]">
           {t("No tagged sessions")}
         </p>
       ) : (
         <ul className="divide-y divide-[var(--console-border)] px-[18px] py-1">
-          {distribution.map((entry) => {
-            const metric = hasCost ? entry.cost : entry.sessions;
+          {ranked.map((entry) => {
+            const metric = entry.sessions;
             const widthPercent =
               maxValue > 0 && metric > 0 ? Math.max((metric / maxValue) * 100, 2) : 0;
             const colorVar = `var(--tag-${entry.tag}-bar)`;
@@ -61,7 +59,7 @@ export function OverviewSmartTags({
                 </span>
                 <span
                   aria-hidden="true"
-                  className="col-span-3 row-start-2 h-2 min-w-0 self-center overflow-hidden rounded-full bg-[var(--console-surface-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1"
+                  className="col-span-2 row-start-2 h-2 min-w-0 self-center overflow-hidden rounded-full bg-[var(--console-surface-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1"
                 >
                   {widthPercent > 0 ? (
                     <span
@@ -73,13 +71,10 @@ export function OverviewSmartTags({
                 <span className="console-mono col-start-2 row-start-1 shrink-0 text-right text-[11px] whitespace-nowrap text-[var(--console-muted)] tabular-nums sm:col-start-3">
                   {t("{0} sessions", [formatInt(entry.sessions)])}
                 </span>
-                <span className="console-mono col-start-3 row-start-1 shrink-0 text-right text-xs font-medium whitespace-nowrap text-[var(--console-text)] tabular-nums sm:col-start-4">
-                  {hasCost ? formatUsd(entry.cost) : "—"}
-                </span>
               </>
             );
             const rowGridClass =
-              "grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2 gap-y-1.5 sm:grid-cols-[9rem_minmax(4rem,1fr)_minmax(5.5rem,auto)_minmax(4rem,auto)] sm:gap-x-3";
+              "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1.5 sm:grid-cols-[9rem_minmax(4rem,1fr)_minmax(5.5rem,auto)] sm:gap-x-3";
 
             return (
               <li key={entry.tag} data-testid="overview-smart-tag-row">
@@ -104,6 +99,7 @@ export function OverviewSmartTags({
           })}
         </ul>
       )}
-    </Panel>
+      <OverviewToolCalls stats={toolCalls} agentCatalog={agentCatalog} />
+    </CollapsibleCard>
   );
 }

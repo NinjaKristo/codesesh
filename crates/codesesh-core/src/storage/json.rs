@@ -440,7 +440,7 @@ mod tests {
         for b in 0u8..=127 {
             s.push(b as char);
         }
-        s.push_str("中文 🔎 \u{2028}\u{2029}\u{00a0}");
+        s.push_str("\u{65e5}\u{672c} 🔎 \u{2028}\u{2029}\u{00a0}");
         let mut out = Vec::new();
         write_str(&s, &mut out);
         assert_eq!(

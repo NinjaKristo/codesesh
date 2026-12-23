@@ -114,7 +114,7 @@ fn chunked_snapshot_round_trips_and_bad_receipt_cannot_skip_ahead() {
     let mut batch = scanner.refresh(None).unwrap();
     let session: &mut ParsedSession = &mut batch.sessions[0];
     session.detail.messages[0].parts = vec![crate::model::MessagePart::Text {
-        text: "中文\n\"😀".repeat(CHUNK_BYTES / 3),
+        text: "\u{65e5}\u{672c}\n\"😀".repeat(CHUNK_BYTES / 3),
         time_created: None,
     }];
     session.head.title = "Latest head".into();
@@ -131,7 +131,7 @@ fn chunked_snapshot_round_trips_and_bad_receipt_cannot_skip_ahead() {
     session.detail.file_activity = vec![crate::model::SessionFileActivity {
         reference: session.head.reference.clone(),
         project_identity_key: session.head.project_identity.key.clone(),
-        path: "src/中文.rs".into(),
+        path: "src/\u{65e5}\u{672c}.rs".into(),
         kind: "read".into(),
         count: 2,
         latest_time: 1000.0,

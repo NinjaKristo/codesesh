@@ -64,8 +64,8 @@ describe("formatSessionAsMarkdown", () => {
     expect(
       buildSessionMarkdownFilename(session([], { display_title: "fix: auth / token? *bug*" })),
     ).toBe("fix-auth-token-bug.md");
-    expect(buildSessionMarkdownFilename(session([], { display_title: "修复 登录问题" }))).toBe(
-      "修复-登录问题.md",
+    expect(buildSessionMarkdownFilename(session([], { display_title: "Fix login issue" }))).toBe(
+      "Fix-login-issue.md",
     );
     expect(
       buildSessionMarkdownFilename(

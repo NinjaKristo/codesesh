@@ -42,6 +42,7 @@ const emptyDashboard: DashboardData = {
   recentSessions: [],
   smartTagDistribution: [],
   recentFileActivities: [],
+  toolCalls: [],
   activeHours: null,
   window: { to: 1_700_000_000_000 },
 };
@@ -308,172 +309,36 @@ it("offers a remote resume command with its source machine clearly identified", 
   expect(screen.getByText("Run this command on office, in a POSIX-compatible shell.")).toBeTruthy();
 });
 
-describe("App model pricing entries", () => {
-  it("exposes sidebar, inline notice, and overview KPI entry points in standalone mode and opens drawer", async () => {
-    responses["/api/pricing/unmatched"] = {
-      unmatchedModels: [
-        {
-          modelKey: "ollama/qwen3",
-          displayModel: "ollama/qwen3",
-          agents: ["opencode"],
-          sessionCount: 2,
-          inputTokens: 1000,
-          outputTokens: 500,
-          cacheReadTokens: 0,
-          cacheWriteTokens: 0,
-          totalTokens: 1500,
-        },
-      ],
-    };
-    responses["/api/pricing/overrides"] = {
-      overrides: [
-        {
-          modelKey: "custom/model",
-          displayModel: "custom/model",
-          kind: "manual",
-          targetModel: null,
-          effectiveRates: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
-          targetMissing: false,
-          officialPriceAvailable: true,
-          officialRates: { input: 1.5, output: 3, cacheRead: 0, cacheWrite: 0 },
-          updatedAt: 100,
-        },
-      ],
-    };
-    responses["/api/pricing/models"] = { models: [], total: 0 };
-
+describe("App shell", () => {
+  it("shows no money, pricing or language controls and never asks for prices", async () => {
+    const requested: string[] = [];
+    const defaultFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      requested.push(String(input));
+      return defaultFetch(input, init);
+    });
     renderAppAt("/");
 
-    const sidebarPricingButton = await screen.findByRole("button", { name: /Pricing/i });
-    await waitFor(() => {
-      expect(sidebarPricingButton.textContent).toContain("2");
-    });
-    expect(await screen.findByText("1 unmatched · 1 official updates")).toBeTruthy();
-    expect(
-      await screen.findByRole(
-        "button",
-        { name: "1 unmatched" },
-        { timeout: LAZY_SURFACE_TIMEOUT_MS },
-      ),
-    ).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss pricing notice" }));
-    expect(screen.queryByText("1 unmatched · 1 official updates")).toBeNull();
-    expect(screen.getByRole("button", { name: /Pricing/i })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "1 unmatched" }));
-
-    expect(
-      await screen.findByRole(
-        "heading",
-        { name: "Model pricing" },
-        { timeout: LAZY_SURFACE_TIMEOUT_MS },
-      ),
-    ).toBeTruthy();
-    expect(await screen.findByText("ollama/qwen3")).toBeTruthy();
+    await screen.findByText("Usage summary", undefined, { timeout: LAZY_SURFACE_TIMEOUT_MS });
+    expect(document.body.textContent).not.toMatch(/\$|pric|cost|API value|language|local source/i);
+    expect(screen.queryByRole("button", { name: /pricing|preferences|language/i })).toBeNull();
+    expect(requested.some((url) => url.includes("/api/pricing"))).toBe(false);
   });
 
-  it("exposes pricing notice, sidebar trigger, overview badge, and drawer in hub mode", async () => {
-    responses["/api/config"] = { hubEnabled: true, window: { days: 30 } };
-    responses["/api/nodes"] = {
-      nodes: [
-        {
-          id: "worker-one",
-          name: "Office worker",
-          version: "1.1.1",
-          pairedAt: 1,
-          lastSeen: Date.now(),
-          lastConfirmedAt: null,
-          revoked: false,
-          incompleteSessions: 0,
-          collectionComplete: true,
-          queue: { batches: 0, bytes: 0, oldestAt: null },
-          error: null,
-          agents: {},
-          ignoredSources: [],
-        },
-      ],
-      tasks: [],
-      local: null,
-      version: "1.1.1",
-      minimumWorkerVersion: "1.1.1",
-    };
-    responses["/api/pricing/unmatched"] = {
-      unmatchedModels: [
-        {
-          modelKey: "ollama/qwen3",
-          displayModel: "ollama/qwen3",
-          agents: ["opencode"],
-          sessionCount: 2,
-          inputTokens: 1000,
-          outputTokens: 500,
-          cacheReadTokens: 0,
-          cacheWriteTokens: 0,
-          totalTokens: 1500,
-        },
-      ],
-    };
-    responses["/api/pricing/overrides"] = {
-      overrides: [],
-    };
-    responses["/api/pricing/models"] = { models: [], total: 0 };
-
+  it("switches between light and dark with the button beside the sidebar toggle", async () => {
     renderAppAt("/");
 
     const sidebar = await screen.findByRole("complementary", { name: "Primary navigation" });
-    expect(await within(sidebar).findByText("Source nodes 1/1 online")).toBeTruthy();
-    expect(within(sidebar).getByRole("button", { name: "Manage" })).toBeTruthy();
-    const sidebarPricingButton = await within(sidebar).findByRole("button", { name: /^Pricing/i });
-    await waitFor(() => {
-      expect(sidebarPricingButton.textContent).toContain("1");
-    });
-    expect(await screen.findByText("1 unmatched models missing pricing")).toBeTruthy();
+    const toDark = within(sidebar).getByRole("button", { name: "Switch to dark mode" });
+    expect(toDark.nextElementSibling).toBe(
+      within(sidebar).getByRole("button", { name: "Collapse sidebar" }),
+    );
+    fireEvent.click(toDark);
+    const toLight = await within(sidebar).findByRole("button", { name: "Switch to light mode" });
+    fireEvent.click(toLight);
     expect(
-      await screen.findByRole(
-        "button",
-        { name: "1 unmatched" },
-        { timeout: LAZY_SURFACE_TIMEOUT_MS },
-      ),
+      await within(sidebar).findByRole("button", { name: "Switch to dark mode" }),
     ).toBeTruthy();
-    expect(screen.getByText("API value")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss pricing notice" }));
-    expect(screen.queryByText("1 unmatched models missing pricing")).toBeNull();
-    expect(within(sidebar).getByRole("button", { name: /^Pricing/i })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "1 unmatched" }));
-
-    expect(
-      await screen.findByRole(
-        "heading",
-        { name: "Model pricing" },
-        { timeout: LAZY_SURFACE_TIMEOUT_MS },
-      ),
-    ).toBeTruthy();
-    expect(await screen.findByText("ollama/qwen3")).toBeTruthy();
-  });
-
-  it("surfaces pricing load failures instead of masking them as zero", async () => {
-    const defaultFetch = globalThis.fetch;
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-      const url = new URL(String(input), "http://localhost");
-      if (url.pathname === "/api/pricing/unmatched") {
-        return new Response("pricing unavailable", { status: 503 });
-      }
-      return defaultFetch(input);
-    });
-
-    renderAppAt("/");
-
-    expect(
-      await screen.findByText(
-        "Could not count unmatched models",
-        {},
-        { timeout: LAZY_SURFACE_TIMEOUT_MS },
-      ),
-    ).toBeTruthy();
-    const sidebar = screen.getByRole("complementary", { name: "Primary navigation" });
-    expect(within(sidebar).getByRole("img", { name: "Pricing status unavailable" })).toBeTruthy();
   });
 });
 

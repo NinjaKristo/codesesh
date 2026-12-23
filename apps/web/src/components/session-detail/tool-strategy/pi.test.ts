@@ -201,19 +201,19 @@ describe("Pi tool execution evidence", () => {
       tool: "pi__html_widgets__send",
       state: {
         status: "completed",
-        input: { widget: "w1", name: "五子棋 · Kevin vs Pi", version: 1 },
-        output: { game: "五子棋", moves: ["H8", "I9", "I8"], winningLine: [], nextKey: "m4" },
+        input: { widget: "w1", name: "Gomoku · Kevin vs Pi", version: 1 },
+        output: { game: "Gomoku", moves: ["H8", "I9", "I8"], winningLine: [], nextKey: "m4" },
       },
     };
     expect(
       getToolDisplayStrategy("pi-roam", sendPart, normalizeToolState(sendPart), "/repo"),
     ).toMatchObject({
       title: "widget · send",
-      secondaryText: "五子棋 · Kevin vs Pi · v1 · game: 五子棋 · moves (3): …, I8",
+      secondaryText: "Gomoku · Kevin vs Pi · v1 · game: Gomoku · moves (3): …, I8",
       outputContent: {
         kind: "property-list",
         items: expect.arrayContaining([
-          { label: "game", value: "五子棋" },
+          { label: "game", value: "Gomoku" },
           { label: "moves", value: ["H8", "I9", "I8"] },
         ]),
       },
@@ -224,12 +224,12 @@ describe("Pi tool execution evidence", () => {
       tool: "pi__html_widgets__widget__make",
       state: {
         status: "completed",
-        input: { name: "五子棋 · Kevin vs Pi" },
+        input: { name: "Gomoku · Kevin vs Pi" },
         metadata: {
           widgetId: "w1",
-          widgetName: "五子棋 · Kevin vs Pi",
+          widgetName: "Gomoku · Kevin vs Pi",
           version: 1,
-          html: "<!doctype html><h1>五子棋</h1>",
+          html: "<!doctype html><h1>Gomoku</h1>",
         },
       },
     };
@@ -237,13 +237,13 @@ describe("Pi tool execution evidence", () => {
       getToolDisplayStrategy("pi-roam", makePart, normalizeToolState(makePart), "/repo"),
     ).toMatchObject({
       title: "widget · make",
-      secondaryText: "五子棋 · Kevin vs Pi · v1",
+      secondaryText: "Gomoku · Kevin vs Pi · v1",
       contentLabel: "HTML",
       outputContent: {
         kind: "plain",
         language: "html",
         isCode: true,
-        text: "<!doctype html><h1>五子棋</h1>",
+        text: "<!doctype html><h1>Gomoku</h1>",
       },
     });
 
@@ -253,7 +253,7 @@ describe("Pi tool execution evidence", () => {
       state: {
         status: "completed",
         input: { widget: "w1", ops: [["s", ["m2"], "I9"]] },
-        metadata: { widgetName: "五子棋 · Kevin vs Pi" },
+        metadata: { widgetName: "Gomoku · Kevin vs Pi" },
       },
     };
     expect(
@@ -265,7 +265,7 @@ describe("Pi tool execution evidence", () => {
       ),
     ).toMatchObject({
       title: "widget · state",
-      secondaryText: "五子棋 · Kevin vs Pi · m2 = I9",
+      secondaryText: "Gomoku · Kevin vs Pi · m2 = I9",
       outputContent: {
         kind: "property-list",
         items: [{ label: "m2", value: "I9" }],
@@ -278,14 +278,14 @@ describe("Pi tool execution evidence", () => {
       state: {
         status: "completed",
         input: { widget: "w1" },
-        metadata: { widgetName: "五子棋 · Kevin vs Pi" },
+        metadata: { widgetName: "Gomoku · Kevin vs Pi" },
       },
     };
     expect(
       getToolDisplayStrategy("pi-roam", readStatePart, normalizeToolState(readStatePart), "/repo"),
     ).toMatchObject({
       title: "widget · read state",
-      secondaryText: "五子棋 · Kevin vs Pi",
+      secondaryText: "Gomoku · Kevin vs Pi",
       expandable: false,
     });
 

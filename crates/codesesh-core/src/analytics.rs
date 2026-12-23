@@ -8,6 +8,8 @@ mod projects;
 mod read;
 mod response;
 mod time_zone;
+mod tool_calls;
+pub(crate) use tool_calls::tool_calls_by_agent;
 mod unmatched;
 mod usage;
 pub use facts::*;

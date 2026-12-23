@@ -186,7 +186,7 @@ fn populate_fixture_cache(home: &Path) {
                     t_alpha,
                     None,
                     vec![MessagePart::Text {
-                        text: "请修复数据库连接超时和 auth_token 问题".into(),
+                        text: "\u{8981}\u{4fee}\u{6b63}\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}\u{8d85}\u{904e}\u{53ca} auth_token \u{554f}\u{984c}".into(),
                         time_created: Some(t_alpha),
                     }],
                 ),
@@ -361,7 +361,7 @@ fn cli_search_and_show_against_fixture_cache() {
         home.path(),
         &[
             "search",
-            "数据库连接",
+            "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}",
             "--agent",
             "codex",
             "--cwd",
@@ -395,7 +395,7 @@ fn cli_search_and_show_against_fixture_cache() {
         payload["results"][0]["snippet"]
             .as_str()
             .unwrap()
-            .contains("数据库连接")
+            .contains("\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}")
     );
 
     // Explicit --days 1 excludes 2026-01-01..03 fixture sessions, whereas omitting --days searches all time.
@@ -629,7 +629,7 @@ fn mcp_stdio_protocol_and_tools_against_fixture_cache() {
         "params": {
             "name": "search_sessions",
             "arguments": {
-                "query": "数据库连接",
+                "query": "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}",
                 "agent": "codex",
                 "tag": "bugfix",
                 "tool": "apply_patch",

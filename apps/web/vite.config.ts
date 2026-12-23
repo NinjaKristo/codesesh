@@ -43,42 +43,6 @@ function preloadCoreFonts(): Plugin {
   };
 }
 
-function splitI18nCatalogs(): Plugin {
-  let cachedCatalogs: Record<"zh-CN" | "ja", Record<string, string>> | null = null;
-  const loadCatalogs = async () => {
-    if (cachedCatalogs) return cachedCatalogs;
-    const mod = (await import("./src/i18n/messages.ts")) as {
-      messages: Record<string, readonly [string, string]>;
-    };
-    const zh: Record<string, string> = {};
-    const ja: Record<string, string> = {};
-    for (const [key, [zhText, jaText]] of Object.entries(mod.messages)) {
-      zh[key] = zhText;
-      ja[key] = jaText;
-    }
-    cachedCatalogs = { "zh-CN": zh, ja };
-    return cachedCatalogs;
-  };
-  return {
-    name: "codesesh-split-i18n-catalogs",
-    apply: "build",
-    async load(id) {
-      if (id.endsWith("/src/i18n/sync-catalog.ts")) {
-        return "export const syncMessages = null;";
-      }
-      if (id.endsWith("/src/i18n/catalog-zh.ts")) {
-        const catalogs = await loadCatalogs();
-        return `export default ${JSON.stringify(catalogs["zh-CN"])};`;
-      }
-      if (id.endsWith("/src/i18n/catalog-ja.ts")) {
-        const catalogs = await loadCatalogs();
-        return `export default ${JSON.stringify(catalogs.ja)};`;
-      }
-      return null;
-    },
-  };
-}
-
 function precompressAssets(): Plugin {
   return {
     name: "codesesh-precompress-assets",
@@ -149,7 +113,6 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    splitI18nCatalogs(),
     stripRemarkGfmStringify(),
     preloadCoreFonts(),
     precompressAssets(),

@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import {
   Children,
@@ -92,7 +91,6 @@ function MarkdownCodeBlock({
   language?: string;
   highlightQuery?: string;
 }) {
-  useLocale();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -416,8 +414,6 @@ export const MarkdownContent = memo(function MarkdownContent({
   text,
   highlightQuery,
 }: MarkdownContentProps) {
-  useLocale();
-
   const components = useMemo(
     () => (highlightQuery ? createMarkdownComponents(highlightQuery) : defaultMarkdownComponents),
     [highlightQuery],

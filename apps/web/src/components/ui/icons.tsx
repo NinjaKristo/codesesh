@@ -1,6 +1,6 @@
 /**
- * Hugeicons 适配层：把图标数据包装成组件，保持调用点写 `<Star className="size-4" />`
- * 而不是 `<HugeiconsIcon icon={StarIcon} .../>`。图标选型集中在本文件，换图标只改这里。
+ * Hugeicons adapter: wraps icon data in components so call sites stay `<Star className="size-4" />`
+ * instead of `<HugeiconsIcon icon={StarIcon} .../>`. Icon choices live here; change icons only in this file.
  */
 import {
   ArrowUpRight01Icon,
@@ -42,6 +42,7 @@ import {
   Message01Icon,
   MessageCancel01Icon,
   MinusSignIcon,
+  Moon02Icon,
   MoreHorizontalIcon,
   NoteEditIcon,
   PanelLeftCloseIcon,
@@ -115,6 +116,7 @@ export const RefreshCw = /*#__PURE__*/ toIcon(RefreshIcon);
 export const Search = /*#__PURE__*/ toIcon(Search01Icon);
 export const SquareTerminal = /*#__PURE__*/ toIcon(ComputerTerminal01Icon);
 export const Star = /*#__PURE__*/ toIcon(StarIcon);
+export const Moon = /*#__PURE__*/ toIcon(Moon02Icon);
 export const Sun = /*#__PURE__*/ toIcon(SunIcon);
 export const ChevronsUpDown = /*#__PURE__*/ toIcon(UnfoldMoreIcon);
 export const Target = /*#__PURE__*/ toIcon(GoalIcon);

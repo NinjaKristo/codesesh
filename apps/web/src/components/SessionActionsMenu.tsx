@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { Menu } from "./ui/popup-menu";
 import { Copy, MoreHorizontal, Pencil, Star } from "./ui/icons";
@@ -15,8 +14,6 @@ export function SessionActionMenuItems({
   onRename: () => void;
   onToggleBookmark: () => void;
 }) {
-  useLocale();
-
   return (
     <>
       <Menu.Item
@@ -55,8 +52,6 @@ export function SessionActionsMenu({
   onRename: () => void;
   onToggleBookmark: () => void;
 }) {
-  useLocale();
-
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (

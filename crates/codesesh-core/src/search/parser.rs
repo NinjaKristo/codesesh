@@ -200,6 +200,45 @@ pub(crate) struct QueryTerm {
     pub quoted: bool,
 }
 
+/// A run of letters and digits in a term, and whether a `*` touches either side of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct WordRun<'a> {
+    pub text: &'a str,
+    pub open_start: bool,
+    pub open_end: bool,
+}
+
+impl QueryTerm {
+    /// `*` is a wildcard outside quotes and a plain character inside them.
+    pub fn is_wildcard(&self) -> bool {
+        !self.quoted && self.text.contains('*')
+    }
+
+    pub fn word_runs(&self) -> Vec<WordRun<'_>> {
+        let wildcard = self.is_wildcard();
+        let star_at = |byte: Option<usize>| {
+            wildcard && byte.is_some_and(|at| self.text.as_bytes().get(at) == Some(&b'*'))
+        };
+        let mut runs = Vec::new();
+        let mut start = None;
+        for (at, ch) in self.text.char_indices().chain([(self.text.len(), ' ')]) {
+            match (start, ch.is_alphanumeric()) {
+                (None, true) => start = Some(at),
+                (Some(from), false) => {
+                    runs.push(WordRun {
+                        text: &self.text[from..at],
+                        open_start: star_at(from.checked_sub(1)),
+                        open_end: star_at(Some(at)),
+                    });
+                    start = None;
+                }
+                _ => {}
+            }
+        }
+        runs
+    }
+}
+
 pub(crate) fn parse_terms(input: &str) -> Vec<Vec<QueryTerm>> {
     enum RawToken {
         Or,
@@ -218,7 +257,9 @@ pub(crate) fn parse_terms(input: &str) -> Vec<Vec<QueryTerm>> {
                 } else {
                     token.trim()
                 };
-                (!text.is_empty()).then(|| {
+                // A bare `*` stands for any word, so it narrows nothing.
+                let any_word = !quoted && text.chars().all(|ch| ch == '*');
+                (!text.is_empty() && !any_word).then(|| {
                     RawToken::Term(QueryTerm {
                         text: text.to_owned(),
                         quoted,

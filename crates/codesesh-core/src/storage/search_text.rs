@@ -446,7 +446,11 @@ mod tests {
                 .len()
         };
         assert_eq!(
-            (search("Fixture"), search("中文"), search("legacy")),
+            (
+                search("Fixture"),
+                search("\u{65e5}\u{672c}"),
+                search("legacy")
+            ),
             (1, 1, 0)
         );
     }

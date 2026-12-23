@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 /**
  * The overview hero: which range the cards cover, plus the source and agent pickers.
@@ -40,8 +39,6 @@ export function OverviewFilterBar({
   rangePreset: TimeWindowPreset | null;
   sourcePicker?: ReactNode;
 }) {
-  useLocale();
-
   const bounded = window && window.days !== 0 && window.from != null && window.to != null;
   const details = [
     scopeCounts ? t("{0} agents", [scopeCounts.agents]) : null,

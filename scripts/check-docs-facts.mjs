@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 const FACT_SPECS = [
   { document: "README.md", fact: "agents" },
-  { document: "README_CN.md", fact: "agents" },
   { document: "crates/codesesh-cli/README.md", fact: "agents" },
   { document: "apps/www/public/llms-full.txt", fact: "agents" },
   { document: "apps/www/public/llms.txt", fact: "agents" },
@@ -12,14 +11,11 @@ const FACT_SPECS = [
   { document: "docs/architecture.md", fact: "agent-source-kinds" },
   { document: "docs/design/sqlite-storage.md", fact: "cache-schema-version" },
   { document: "README.md", fact: "node-version" },
-  { document: "README_CN.md", fact: "node-version" },
   { document: "apps/www/public/llms-full.txt", fact: "node-version" },
   { document: "crates/codesesh-cli/README.md", fact: "node-version" },
   { document: "README.md", fact: "pnpm-version" },
-  { document: "README_CN.md", fact: "pnpm-version" },
   { document: "apps/www/public/llms-full.txt", fact: "pnpm-version" },
   { document: "README.md", fact: "ci-commands" },
-  { document: "README_CN.md", fact: "ci-commands" },
 ];
 
 export const CHECKED_FACT_DOCUMENTS = [...new Set(FACT_SPECS.map(({ document }) => document))];
@@ -123,11 +119,11 @@ function compareCapabilityMatrix(agents, region) {
 }
 
 function parseSourceKindNames(region) {
-  const filesystem = /文件(?:系统|型)\s*[:：]\s*([^\n│]+)/u.exec(region)?.[1];
-  const sqlite = /SQLite(?:\s+数据库型)?\s*[:：]\s*([^\n│]+)/u.exec(region)?.[1];
+  const filesystem = /Filesystem\s*:\s*([^\n│]+)/u.exec(region)?.[1];
+  const sqlite = /SQLite\s*:\s*([^\n│]+)/u.exec(region)?.[1];
   if (!filesystem || !sqlite) return null;
 
-  const splitNames = (value) => value.split(/\s*(?:、|·)\s*/u).filter(Boolean);
+  const splitNames = (value) => value.split(/\s*·\s*/u).filter(Boolean);
   return { filesystem: splitNames(filesystem.trim()), sqlite: splitNames(sqlite.trim()) };
 }
 

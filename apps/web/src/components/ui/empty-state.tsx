@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { cn } from "../../lib/utils";
 
@@ -49,8 +48,6 @@ export function EmptyState({
   variant?: "icon" | "wireframe" | "mini";
   technicalDetail?: string | null;
 }) {
-  useLocale();
-
   if (variant === "mini") {
     return (
       <div

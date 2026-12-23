@@ -13,14 +13,7 @@ interface Props {
 const { locale, tone = "light" } = Astro.props;
 const t = copy[locale].hero;
 const command = Astro.props.command ?? t.command;
-const copyLabel =
-  tone === "hero"
-    ? t.copyCommand
-    : locale === "zh"
-      ? "复制"
-      : locale === "ja"
-        ? "コピー"
-        : "Copy";
+const copyLabel = tone === "hero" ? t.copyCommand : "Copy";
 ---
 
 <div

@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { formatSessionReference, type SessionDetail } from "@codesesh/contract";
@@ -22,8 +21,6 @@ const InteractiveReceipt = lazy(() =>
 );
 
 function ReceiptPlaceholder() {
-  useLocale();
-
   return (
     <div className="h-[calc(100dvh-5.5rem)] min-h-[420px] rounded-sm border border-[var(--console-border)] bg-[var(--console-surface)]" />
   );
@@ -40,8 +37,6 @@ export function DeferredInteractiveReceipt({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  useLocale();
-
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = (next: boolean) => {
@@ -145,8 +140,6 @@ export function SessionDetailAuxControls({
   fileChangeSummary: FileChangeSummary;
   onOpen: (panel: "toc" | "files") => void;
 }) {
-  useLocale();
-
   const fileCount = getFileTrackerItemCount(fileChangeSummary);
   const chipCount = countActiveFilterChips(toc, state);
 
@@ -184,8 +177,6 @@ export function SessionDetailAuxOverlay({
   onClose: () => void;
   onJumpToAnchor: SessionAnchorScrollHandler;
 }) {
-  useLocale();
-
   useEffect(() => {
     if (!openPanel) return;
     const desktopQuery = window.matchMedia("(min-width: 1280px)");

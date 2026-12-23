@@ -1,5 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
-
 /**
  * Mirrors SessionDetail's hero, stats, timeline, and right-aligned 300px aside
  * at >=1280px so loading -> ready swaps in place without shifting content.
@@ -20,14 +18,10 @@ const SKELETON_MESSAGES = [
 const SKELETON_FILTER_ROWS = ["w-8/12", "w-7/12", "w-9/12", "w-6/12", "w-10/12", "w-7/12"];
 
 function SkeletonBlock({ className }: { className: string }) {
-  useLocale();
-
   return <div className={`skeleton-shimmer rounded-sm ${className}`} />;
 }
 
 export function SessionDetailSkeleton() {
-  useLocale();
-
   return (
     <div aria-hidden className="mx-auto w-full max-w-[1440px] space-y-4 px-2 md:px-4">
       <div className="flex min-h-11 flex-col gap-2 rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] px-3.5 py-2 shadow-[var(--shadow-raised)] md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-4 md:gap-y-2 md:py-1.5">

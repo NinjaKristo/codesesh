@@ -1,4 +1,3 @@
-import { getLocale } from "../i18n/language";
 import { t } from "../i18n/translate";
 /**
  * Shared display-formatting helpers.
@@ -18,19 +17,7 @@ export function formatRelativeTime(timestamp?: number | null) {
 }
 
 export function formatNumber(value: number) {
-  return value.toLocaleString(getLocale());
-}
-
-export function formatMoney(value: number): string {
-  if (value === 0) return "$0.00";
-  if (value < 0.01) return `$${value.toFixed(4)}`;
-  return `$${value.toFixed(2)}`;
-}
-
-export function formatCostSource(source?: "recorded" | "estimated"): string | undefined {
-  if (source === "recorded") return t("recorded");
-  if (source === "estimated") return t("estimated");
-  return undefined;
+  return value.toLocaleString("en");
 }
 
 export function formatTokens(n: number) {
@@ -41,7 +28,7 @@ export function formatTokens(n: number) {
 }
 
 export function formatInt(value: number): string {
-  return Math.round(value).toLocaleString(getLocale());
+  return Math.round(value).toLocaleString("en");
 }
 
 export function formatCompact(value: number): string {
@@ -49,26 +36,6 @@ export function formatCompact(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
   return formatInt(value);
-}
-
-export function formatUsd(value: number): string {
-  if (value > 0 && value < 0.01) return "<$0.01";
-  return `$${value.toLocaleString(getLocale(), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-/**
- * Money for a fixed slot — a ring's centre, a fixed-width column. Thousands and
- * up collapse to a suffix, keeping two significant decimals: `$12,878.91` is
- * wide enough to overrun the hole it sits in, `$12.88k` is not.
- */
-export function formatUsdCompact(value: number): string {
-  const magnitude = Math.abs(value);
-  if (magnitude >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (magnitude >= 1_000) return `$${(value / 1_000).toFixed(2)}k`;
-  return formatUsd(value);
 }
 
 /** `null` means "no comparable baseline" — the caller omits the trend entirely. */
@@ -161,7 +128,7 @@ function parseMessageDate(rawTime: number | string | null | undefined): Date | n
 
 export function formatMessageDate(rawTime: number | string | null | undefined): string | null {
   return (
-    parseMessageDate(rawTime)?.toLocaleDateString(getLocale(), {
+    parseMessageDate(rawTime)?.toLocaleDateString("en", {
       year: "numeric",
       month: "short",
       day: "numeric",

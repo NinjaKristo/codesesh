@@ -56,7 +56,7 @@ fn database() -> Connection {
         (
             "one",
             "🔎 Fix widget",
-            "🔎 中文 hello Rust world",
+            "🔎 \u{65e5}\u{672c} hello Rust world",
             1.0,
             None,
         ),
@@ -69,7 +69,7 @@ fn database() -> Connection {
     }
     db.execute("INSERT INTO session_file_activity VALUES('local','codex','one','/work/app','src/Widget.ts','edit',2,200)",[]).unwrap();
     db.execute(
-        "INSERT INTO message_tools VALUES('local','codex','one',0,'apply_patch')",
+        "INSERT INTO message_tools VALUES('local','codex','one',0,'apply_patch',1,0)",
         [],
     )
     .unwrap();
@@ -133,7 +133,7 @@ fn ranked_fts_and_utf16_message_highlights() {
         .unwrap();
     assert_eq!(one.match_type, "user_message");
     assert_eq!(one.message_index, Some(0));
-    assert_eq!(one.snippet, "🔎 中文 hello Rust world");
+    assert_eq!(one.snippet, "🔎 \u{65e5}\u{672c} hello Rust world");
     assert_eq!(
         one.snippet_highlights,
         vec![HighlightRange { start: 6, end: 11 }]
@@ -157,28 +157,46 @@ fn ranked_fts_and_utf16_message_highlights() {
     );
 }
 
-fn chinese_database() -> Connection {
+fn han_database() -> Connection {
     let db = database();
     for (node, id, title, body, time) in [
         (
             "local",
             "han-body",
-            "Fix timeout 𠮷野",
-            "🔎 修复数据库连接超时问题，检查HTTP请求和缓存。",
+            "Fix timeout \u{20bb7}\u{91ce}",
+            "🔎 \u{4fee}\u{6b63}\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}\u{8d85}\u{904e}\u{554f}\u{984c}\u{3001}\u{691c}\u{67fb}HTTP\u{8981}\u{6c42}\u{53ca}\u{4fdd}\u{5b58}\u{3002}",
             100,
         ),
-        ("local", "han-title", "数据库连接修复", "other", 10),
-        ("local", "unordered", "Other", "数库据连接", 400),
-        ("worker-a", "han-body", "Remote", "远端数据库连接", 300),
+        (
+            "local",
+            "han-title",
+            "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}\u{4fee}\u{6b63}",
+            "other",
+            10,
+        ),
+        (
+            "local",
+            "unordered",
+            "Other",
+            "\u{691c}\u{6a5f}\u{7d22}\u{63a5}\u{7d9a}",
+            400,
+        ),
+        (
+            "worker-a",
+            "han-body",
+            "Remote",
+            "\u{9060}\u{9694}\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}",
+            300,
+        ),
         (
             "local",
             "mixed",
             "Mixed",
-            "修复数据库 hello timeout HTTP请求",
+            "\u{4fee}\u{6b63}\u{691c}\u{7d22}\u{6a5f} hello timeout HTTP\u{8981}\u{6c42}",
             200,
         ),
     ] {
-        db.execute("INSERT INTO sessions(source_node_id,agent_name,session_id,title,directory,project_identity_kind,project_identity_key,project_display_name,time_created,time_updated,activity_time,message_count,total_input_tokens,total_output_tokens,total_cost) VALUES(?,'codex',?,?,'/chinese','path','/chinese','chinese',10,?,?,1,0,0,0)", params![node,id,title,time,time]).unwrap();
+        db.execute("INSERT INTO sessions(source_node_id,agent_name,session_id,title,directory,project_identity_kind,project_identity_key,project_display_name,time_created,time_updated,activity_time,message_count,total_input_tokens,total_output_tokens,total_cost) VALUES(?,'codex',?,?,'/han','path','/han','han',10,?,?,1,0,0,0)", params![node,id,title,time,time]).unwrap();
         db.execute("INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES(?,'codex',?,0,'m','user',10,'[]',?)", params![node,id,body]).unwrap();
         db.execute("INSERT INTO session_documents(source_node_id,agent_name,session_id,title,content_hash,indexed_message_count,indexed_at) VALUES(?,'codex',?,?,'',1,200)", params![node,id,title]).unwrap();
     }
@@ -187,9 +205,15 @@ fn chinese_database() -> Connection {
 }
 
 #[test]
-fn chinese_substrings_match_continuous_text_and_preserve_utf16_highlights() {
-    let db = chinese_database();
-    for query in ["库", "连接", "数据库", "数据库连接", "\"数据库连接\""] {
+fn han_substrings_match_continuous_text_and_preserve_utf16_highlights() {
+    let db = han_database();
+    for query in [
+        "\u{6a5f}",
+        "\u{63a5}\u{7d9a}",
+        "\u{691c}\u{7d22}\u{6a5f}",
+        "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}",
+        "\"\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}\"",
+    ] {
         let results = execute(&db, query, &SearchOptions::default()).unwrap();
         assert!(
             results
@@ -199,7 +223,7 @@ fn chinese_substrings_match_continuous_text_and_preserve_utf16_highlights() {
             "{query}"
         );
     }
-    let results = execute(&db, "数据库", &SearchOptions::default()).unwrap();
+    let results = execute(&db, "\u{691c}\u{7d22}\u{6a5f}", &SearchOptions::default()).unwrap();
     assert_eq!(results.len(), 4);
     assert_eq!(results[0].reference.session_id, "han-title");
     let body = results
@@ -210,7 +234,7 @@ fn chinese_substrings_match_continuous_text_and_preserve_utf16_highlights() {
     assert_eq!(body.message_index, Some(0));
     assert_eq!(
         body.snippet,
-        "🔎 修复数据库连接超时问题，检查HTTP请求和缓存。"
+        "🔎 \u{4fee}\u{6b63}\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}\u{8d85}\u{904e}\u{554f}\u{984c}\u{3001}\u{691c}\u{67fb}HTTP\u{8981}\u{6c42}\u{53ca}\u{4fdd}\u{5b58}\u{3002}"
     );
     assert_eq!(
         body.snippet_highlights,
@@ -222,22 +246,26 @@ fn chinese_substrings_match_continuous_text_and_preserve_utf16_highlights() {
             .any(|r| r.reference.session_id == "unordered")
     );
     assert_eq!(
-        execute(&db, "http请求", &SearchOptions::default())
+        execute(&db, "http\u{8981}\u{6c42}", &SearchOptions::default())
             .unwrap()
             .len(),
         2
     );
     assert!(
-        execute(&db, "数据库不存在", &SearchOptions::default())
-            .unwrap()
-            .is_empty()
+        execute(
+            &db,
+            "\u{691c}\u{7d22}\u{6a5f}\u{4e0d}\u{5b58}\u{5728}",
+            &SearchOptions::default()
+        )
+        .unwrap()
+        .is_empty()
     );
     assert!(
-        execute(&db, "数据库%", &SearchOptions::default())
+        execute(&db, "\u{691c}\u{7d22}\u{6a5f}%", &SearchOptions::default())
             .unwrap()
             .is_empty()
     );
-    let astral = execute(&db, "𠮷野", &SearchOptions::default()).unwrap();
+    let astral = execute(&db, "\u{20bb7}\u{91ce}", &SearchOptions::default()).unwrap();
     assert_eq!(astral.len(), 1);
     assert_eq!(astral[0].match_type, "title");
     assert_eq!(
@@ -247,8 +275,8 @@ fn chinese_substrings_match_continuous_text_and_preserve_utf16_highlights() {
 }
 
 #[test]
-fn mixed_chinese_queries_preserve_boolean_precedence_and_filters() {
-    let db = chinese_database();
+fn mixed_han_queries_preserve_boolean_precedence_and_filters() {
+    let db = han_database();
     let ids = |query| {
         execute(&db, query, &SearchOptions::default())
             .unwrap()
@@ -256,29 +284,38 @@ fn mixed_chinese_queries_preserve_boolean_precedence_and_filters() {
             .map(|r| r.reference.session_id)
             .collect::<HashSet<_>>()
     };
-    assert_eq!(ids("数据库 hello"), HashSet::from(["mixed".into()]));
-    assert_eq!(ids("数据库 hell"), HashSet::from(["mixed".into()]));
-    assert!(ids("数据库 \"hell\"").is_empty());
-    assert!(ids("数据库 ello").is_empty());
     assert_eq!(
-        ids("数据库 hello OR 缓存"),
+        ids("\u{691c}\u{7d22}\u{6a5f} hello"),
+        HashSet::from(["mixed".into()])
+    );
+    assert_eq!(
+        ids("\u{691c}\u{7d22}\u{6a5f} hell*"),
+        HashSet::from(["mixed".into()])
+    );
+    assert!(ids("\u{691c}\u{7d22}\u{6a5f} \"hell\"").is_empty());
+    assert!(ids("\u{691c}\u{7d22}\u{6a5f} ello").is_empty());
+    assert_eq!(
+        ids("\u{691c}\u{7d22}\u{6a5f} hello OR \u{4fdd}\u{5b58}"),
         HashSet::from(["mixed".into(), "han-body".into()])
     );
     assert_eq!(
-        ids("缓存 OR \"Rust world\""),
+        ids("\u{4fdd}\u{5b58} OR \"Rust world\""),
         HashSet::from(["han-body".into(), "one".into()])
     );
     assert_eq!(
-        ids("OR 数据库 OR OR hello OR 缓存 OR"),
+        ids("OR \u{691c}\u{7d22}\u{6a5f} OR OR hello OR \u{4fdd}\u{5b58} OR"),
         HashSet::from(["mixed".into(), "han-body".into()])
     );
-    assert_eq!(ids("\"数据库 hello\""), HashSet::from(["mixed".into()]));
+    assert_eq!(
+        ids("\"\u{691c}\u{7d22}\u{6a5f} hello\""),
+        HashSet::from(["mixed".into()])
+    );
     let results = execute(
         &db,
-        "数据库",
+        "\u{691c}\u{7d22}\u{6a5f}",
         &SearchOptions {
             project_kind: Some("path".into()),
-            project_key: Some("/chinese".into()),
+            project_key: Some("/han".into()),
             from: Some(50.0),
             to: Some(150.0),
             limit: Some(1),
@@ -295,7 +332,7 @@ fn mixed_chinese_queries_preserve_boolean_precedence_and_filters() {
     assert_eq!(results[0].reference.session_id, "han-body");
     assert_eq!(results[0].reference.source_node_id, "local");
     db.execute("UPDATE sessions SET publication_id='staged' WHERE source_node_id='local' AND session_id='han-body'", []).unwrap();
-    assert!(ids("缓存").is_empty());
+    assert!(ids("\u{4fdd}\u{5b58}").is_empty());
 }
 
 #[test]
@@ -611,10 +648,10 @@ fn search_targets_the_first_matching_message_in_source_order() {
 
 #[test]
 fn cross_message_fallbacks_preserve_text_highlights_and_source_identity() {
-    let db = chinese_database();
-    let body = "alpha 数据库\nomega 连接";
-    db.execute("UPDATE messages SET content_text='alpha 数据库' WHERE source_node_id='local' AND session_id='han-body'", []).unwrap();
-    db.execute("INSERT INTO messages(agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES('codex','han-body',1,'m','tool',100,'[]','omega 连接')", []).unwrap();
+    let db = han_database();
+    let body = "alpha \u{691c}\u{7d22}\u{6a5f}\nomega \u{63a5}\u{7d9a}";
+    db.execute("UPDATE messages SET content_text='alpha \u{691c}\u{7d22}\u{6a5f}' WHERE source_node_id='local' AND session_id='han-body'", []).unwrap();
+    db.execute("INSERT INTO messages(agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES('codex','han-body',1,'m','tool',100,'[]','omega \u{63a5}\u{7d9a}')", []).unwrap();
     index(&db);
     for (query, highlights) in [
         (
@@ -625,7 +662,7 @@ fn cross_message_fallbacks_preserve_text_highlights_and_source_identity() {
             ],
         ),
         (
-            "数据库 连接",
+            "\u{691c}\u{7d22}\u{6a5f} \u{63a5}\u{7d9a}",
             vec![
                 HighlightRange { start: 6, end: 9 },
                 HighlightRange { start: 16, end: 18 },
@@ -641,18 +678,21 @@ fn cross_message_fallbacks_preserve_text_highlights_and_source_identity() {
         assert_eq!(local.snippet_highlights, highlights);
         assert_eq!(local.message_index, None);
         assert_eq!(local.match_type, "assistant_reply");
-        if query == "数据库 连接" {
+        if query == "\u{691c}\u{7d22}\u{6a5f} \u{63a5}\u{7d9a}" {
             let remote = results
                 .iter()
                 .find(|r| r.reference.source_node_id == "worker-a")
                 .unwrap();
-            assert_eq!(remote.snippet, "远端数据库连接");
+            assert_eq!(
+                remote.snippet,
+                "\u{9060}\u{9694}\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}"
+            );
             assert_eq!(remote.message_index, Some(0));
         }
     }
-    db.execute("UPDATE messages SET content_text='alpha omega 数据库连接' WHERE source_node_id='local' AND session_id='han-body' AND message_index=1", []).unwrap();
+    db.execute("UPDATE messages SET content_text='alpha omega \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}' WHERE source_node_id='local' AND session_id='han-body' AND message_index=1", []).unwrap();
     index(&db);
-    for query in ["alpha omega", "数据库 连接"] {
+    for query in ["alpha omega", "\u{691c}\u{7d22}\u{6a5f} \u{63a5}\u{7d9a}"] {
         let results = execute(&db, query, &SearchOptions::default()).unwrap();
         let local = results
             .iter()
@@ -660,12 +700,15 @@ fn cross_message_fallbacks_preserve_text_highlights_and_source_identity() {
             .unwrap();
         assert_eq!(local.message_index, Some(1));
         assert_eq!(local.match_type, "tool_output");
-        assert_eq!(local.snippet, "alpha omega 数据库连接");
+        assert_eq!(
+            local.snippet,
+            "alpha omega \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}"
+        );
     }
 }
 
 #[test]
-fn prefix_and_code_token_recall_preserve_exact_quotes_and_highlights() {
+fn words_match_whole_and_wildcards_open_them_up() {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(include_str!("../storage/schema.sql"))
         .unwrap();
@@ -673,7 +716,7 @@ fn prefix_and_code_token_recall_preserve_exact_quotes_and_highlights() {
         (
             "prefix",
             "Auth guide",
-            "修复authentication后重试 setTtl",
+            "\u{4fee}\u{6b63}authentication\u{5f8c}\u{518d}\u{8a66} setTtl",
             100,
         ),
         (
@@ -696,8 +739,8 @@ fn prefix_and_code_token_recall_preserve_exact_quotes_and_highlights() {
         ),
         (
             "spaced-cjk",
-            "数 据 库",
-            "这里有 数 据 库 但不是连续词",
+            "\u{691c} \u{7d22} \u{6a5f}",
+            "\u{6b64}\u{51e6}\u{6709} \u{691c} \u{7d22} \u{6a5f} \u{7136}\u{975e}\u{9023}\u{7d9a}\u{8a9e}\u{53e5}",
             500,
         ),
     ] {
@@ -722,16 +765,17 @@ fn prefix_and_code_token_recall_preserve_exact_quotes_and_highlights() {
             .collect::<HashSet<_>>()
     };
 
-    // Unquoted prefix matches authentication; quoted exact does not.
-    let prefix_results = execute(&db, "authenticat", &SearchOptions::default()).unwrap();
+    // `*` opens the word up; without it part of a word matches nothing, quoted or not.
+    assert!(ids("authenticat").is_empty());
+    let prefix_results = execute(&db, "authenticat*", &SearchOptions::default()).unwrap();
     assert_eq!(prefix_results.len(), 1);
     assert_eq!(prefix_results[0].reference.session_id, "prefix");
     assert_eq!(
         prefix_results[0].snippet_highlights,
-        vec![HighlightRange { start: 2, end: 13 }]
+        vec![HighlightRange { start: 2, end: 16 }]
     );
     assert!(ids("\"authenticat\"").is_empty());
-    for (query, start, end) in [("\"authentication\"", 2, 16), ("tt", 23, 25)] {
+    for (query, start, end) in [("\"authentication\"", 2, 16), ("*thentic*", 2, 16)] {
         let hits = execute(&db, query, &SearchOptions::default()).unwrap();
         assert_eq!(hits[0].message_index, Some(0));
         assert_eq!(
@@ -740,42 +784,47 @@ fn prefix_and_code_token_recall_preserve_exact_quotes_and_highlights() {
         );
     }
 
-    // Unquoted `auth` finds camelCase title (`useAuth`), snake_case (`auth_token`),
-    // prefix (`authentication`), and standalone word (`use auth`).
-    let auth_results = execute(&db, "auth", &SearchOptions::default()).unwrap();
+    // A plain word is that word only: not `useAuth`, not `authentication`. `_` separates words.
     assert_eq!(
-        auth_results
-            .iter()
-            .map(|r| r.reference.session_id.as_str())
-            .collect::<HashSet<_>>(),
-        HashSet::from(["prefix", "camel", "snake", "phrase"])
+        ids("auth"),
+        HashSet::from(["prefix".into(), "snake".into(), "phrase".into()])
     );
-    // Title matches (`camel` and `prefix`) rank ahead of body-only matches (`phrase`, `snake`).
-    assert_eq!(auth_results[0].reference.session_id, "camel");
+    let auth_results = execute(&db, "auth", &SearchOptions::default()).unwrap();
+    assert_eq!(auth_results[0].reference.session_id, "prefix");
     assert_eq!(auth_results[0].match_type, "title");
     assert_eq!(
         auth_results[0].snippet_highlights,
-        vec![HighlightRange { start: 12, end: 16 }]
+        vec![HighlightRange { start: 0, end: 4 }]
     );
-    assert_eq!(auth_results[1].reference.session_id, "prefix");
-    assert_eq!(auth_results[1].match_type, "title");
-
-    // Acronym & digit-to-upper splits work; lowercase full identifier matches camelCase.
-    assert_eq!(ids("request"), HashSet::from(["camel".into()]));
+    assert_eq!(ids("*auth"), ids("auth OR useAuth"));
+    assert_eq!(ids("*auth").len(), 4);
+    assert!(ids("request").is_empty());
+    assert_eq!(ids("*request"), HashSet::from(["camel".into()]));
+    assert_eq!(ids("token"), HashSet::from(["snake".into()]));
     assert_eq!(
-        ids("token"),
+        ids("*token"),
         HashSet::from(["camel".into(), "snake".into()])
     );
+    assert_eq!(ids("h*quest"), HashSet::from(["camel".into()]));
+    assert!(ids("h*ques").is_empty());
+    assert_eq!(ids("*quest*"), HashSet::from(["camel".into()]));
+    assert!(ids("*nowhere").is_empty());
+    assert!(ids("*").is_empty());
     assert_eq!(ids("useauth"), HashSet::from(["camel".into()]));
-    assert_eq!(ids("auth_tok"), HashSet::from(["snake".into()]));
+    assert!(ids("auth_tok").is_empty());
+    assert_eq!(ids("auth_tok*"), HashSet::from(["snake".into()]));
+    assert_eq!(ids("a*token"), HashSet::from(["snake".into()]));
+    // Punctuation counts: `auth_token` is not `auth token`.
+    assert!(ids("\"auth token\"").is_empty());
+    assert_eq!(ids("auth_token"), HashSet::from(["snake".into()]));
 
-    // Quoted exact phrases stay exact: `"use auth"` does NOT match `useAuth`,
-    // and `"useAuth"` does NOT match `use auth`.
     assert_eq!(ids("\"use auth\""), HashSet::from(["phrase".into()]));
     assert_eq!(ids("\"useAuth\""), HashSet::from(["camel".into()]));
+    // Inside quotes `*` is an ordinary character.
+    assert!(ids("\"authenticat*\"").is_empty());
 
     // Spaced Han characters must not match contiguous CJK query.
-    assert!(ids("数据库").is_empty());
+    assert!(ids("\u{691c}\u{7d22}\u{6a5f}").is_empty());
 }
 
 #[test]
@@ -842,9 +891,15 @@ fn find_session_message_matches_isolates_reference_and_supports_ascii_and_cjk() 
     }
     for (index, body) in [
         (0, "initial prompt without hit"),
-        (1, "tool output with NeedleToken and 数据库连接"),
+        (
+            1,
+            "tool output with NeedleToken and \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}",
+        ),
         (2, "middle message"),
-        (3, "follow-up mentioning needletoken and 数据库"),
+        (
+            3,
+            "follow-up mentioning needletoken and \u{691c}\u{7d22}\u{6a5f}",
+        ),
     ] {
         db.execute(
             "INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES('local','codex','shared',?,?,'assistant',1,json_array(json_object('type','text','text',?)), 'assistant text')",
@@ -858,7 +913,7 @@ fn find_session_message_matches_isolates_reference_and_supports_ascii_and_cjk() 
         ("local", "codex", "other"),
     ] {
         db.execute(
-            "INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES(?,?,?,0,'m0','assistant',1,json_array(json_object('type','text','text','NeedleToken 数据库连接')),'assistant text')",
+            "INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES(?,?,?,0,'m0','assistant',1,json_array(json_object('type','text','text','NeedleToken \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}')),'assistant text')",
             params![node, agent, id],
         )
         .unwrap();
@@ -875,6 +930,15 @@ fn find_session_message_matches_isolates_reference_and_supports_ascii_and_cjk() 
         session_id: "shared".into(),
     };
 
+    assert_eq!(
+        find_session_message_matches(&db, &local_codex, "needle*").unwrap(),
+        vec![1, 3]
+    );
+    assert!(
+        find_session_message_matches(&db, &local_codex, "needle")
+            .unwrap()
+            .is_empty()
+    );
     assert!(
         find_session_message_matches(&db, &local_codex, "text")
             .unwrap()
@@ -885,15 +949,25 @@ fn find_session_message_matches_isolates_reference_and_supports_ascii_and_cjk() 
         vec![1, 3]
     );
     assert_eq!(
-        find_session_message_matches(&db, &local_codex, "数据库").unwrap(),
+        find_session_message_matches(&db, &local_codex, "\u{691c}\u{7d22}\u{6a5f}").unwrap(),
         vec![1, 3]
     );
     assert_eq!(
-        find_session_message_matches(&db, &local_codex, "数据库连接").unwrap(),
+        find_session_message_matches(
+            &db,
+            &local_codex,
+            "\u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}"
+        )
+        .unwrap(),
         vec![1]
     );
     assert_eq!(
-        find_session_message_matches(&db, &local_codex, "needletoken 数据库连接").unwrap(),
+        find_session_message_matches(
+            &db,
+            &local_codex,
+            "needletoken \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}"
+        )
+        .unwrap(),
         vec![1]
     );
     assert_eq!(
@@ -961,11 +1035,11 @@ fn find_session_message_matches_handles_non_ascii_cjk_special_casefold_and_or_qu
     let rows = [
         (
             0,
-            r#"[{"type":"text","text":"中文 — 🔎 \u001b[31merror\u001b[0m log"}]"#,
+            "[{\"type\":\"text\",\"text\":\"\u{65e5}\u{672c} — 🔎 \\u001b[31merror\\u001b[0m log\"}]",
         ),
         (
             1,
-            r#"[{"type":"text","text":"只有中文和标点 — 没有英文关键词"}]"#,
+            "[{\"type\":\"text\",\"text\":\"\u{65e5}\u{672c}\u{8a9e}\u{53ca}\u{53e5}\u{8aad}\u{70b9} — \u{82f1}\u{5358}\u{8a9e}\u{691c}\u{51fa}\u{7121}\"}]",
         ),
         (
             2,
@@ -973,15 +1047,15 @@ fn find_session_message_matches_handles_non_ascii_cjk_special_casefold_and_or_qu
         ),
         (
             3,
-            "[{\"type\":\"text\",\"text\":\"\u{212a}elvin 数据库连接\"}]",
+            "[{\"type\":\"text\",\"text\":\"\u{212a}elvin \u{691c}\u{7d22}\u{6a5f}\u{63a5}\u{7d9a}\"}]",
         ),
         (
             4,
-            r#"[{"type":"text","text":"path src\/main.rs with HTTP请求"}]"#,
+            "[{\"type\":\"text\",\"text\":\"path src\\/main.rs with HTTP\u{8981}\u{6c42}\"}]",
         ),
         (
             5,
-            r#"[{"type":"text","text":"escaped \u6570\u636e\u5e93 hit"}]"#,
+            r#"[{"type":"text","text":"escaped \u691c\u7d22\u6a5f hit"}]"#,
         ),
     ];
     for (idx, parts_json) in rows {
@@ -1000,9 +1074,14 @@ fn find_session_message_matches_handles_non_ascii_cjk_special_casefold_and_or_qu
         find_session_message_matches(&db, &reference, "kelvin").unwrap(),
         vec![3]
     );
+    assert!(
+        find_session_message_matches(&db, &reference, "i")
+            .unwrap()
+            .is_empty()
+    );
     assert_eq!(
-        find_session_message_matches(&db, &reference, "i").unwrap(),
-        vec![2, 3, 4, 5]
+        find_session_message_matches(&db, &reference, "*i*").unwrap(),
+        vec![3, 4, 5]
     );
     assert!(
         find_session_message_matches(&db, &reference, "istanbul")
@@ -1019,7 +1098,7 @@ fn find_session_message_matches_handles_non_ascii_cjk_special_casefold_and_or_qu
         vec![2]
     );
     assert_eq!(
-        find_session_message_matches(&db, &reference, "数据库").unwrap(),
+        find_session_message_matches(&db, &reference, "\u{691c}\u{7d22}\u{6a5f}").unwrap(),
         vec![3, 5]
     );
     assert_eq!(
@@ -1027,15 +1106,15 @@ fn find_session_message_matches_handles_non_ascii_cjk_special_casefold_and_or_qu
         vec![4]
     );
     assert_eq!(
-        find_session_message_matches(&db, &reference, "http请求").unwrap(),
+        find_session_message_matches(&db, &reference, "http\u{8981}\u{6c42}").unwrap(),
         vec![4]
     );
     assert_eq!(
-        find_session_message_matches(&db, &reference, "error OR 数据库").unwrap(),
+        find_session_message_matches(&db, &reference, "error OR \u{691c}\u{7d22}\u{6a5f}").unwrap(),
         vec![0, 3, 5]
     );
     assert_eq!(
-        find_session_message_matches(&db, &reference, "kelvin 数据库").unwrap(),
+        find_session_message_matches(&db, &reference, "kelvin \u{691c}\u{7d22}\u{6a5f}").unwrap(),
         vec![3]
     );
 }
@@ -1130,12 +1209,12 @@ fn direct_scan_fast_path_preserves_fts_token_and_diacritic_semantics() {
     }
     // Recent sessions in a narrow project exercising boundary & Unicode cases.
     let cases = [
-        ("p-camel", 5000, "handleErrorBar and foo"),
-        ("p-cross-camel", 5001, "fooErrorBar only"),
-        ("p-han-adj", 5002, "修复error问题"),
+        ("p-camel", 5000, "handle error bar"),
+        ("p-suffix", 5001, "errorHandler only"),
+        ("p-han-adj", 5002, "\u{4fee}\u{6b63}error\u{554f}\u{984c}"),
         ("p-midword", 5003, "supererrorx"),
         ("p-diacritic", 5004, "érror folded"),
-        ("p-kana-camel", 5005, "をerrorHandler"),
+        ("p-kana-camel", 5005, "\u{3092}errorHandler"),
         ("p-emoji", 5006, "🧪error"),
         ("p-combining", 5007, "e\u{301}error"),
     ];
@@ -1155,10 +1234,10 @@ fn direct_scan_fast_path_preserves_fts_token_and_diacritic_semantics() {
     index(&db);
 
     // Narrow project with non-ASCII boundary & diacritic sessions: direct scan falls back to FTS5
-    // so `をerrorHandler` and `érror` match while `🧪error`, `e\u{301}error`, and `supererrorx` do not.
+    // so `érror` matches while `\u{3092}errorHandler`, `🧪error`, `e\u{301}error`, and `supererrorx` do not.
     let narrow_all: Vec<_> = execute(
         &db,
-        "error",
+        "error*",
         &SearchOptions {
             project_kind: Some("path".into()),
             project_key: Some("/narrow".into()),
@@ -1172,21 +1251,15 @@ fn direct_scan_fast_path_preserves_fts_token_and_diacritic_semantics() {
     .collect();
     assert_eq!(
         narrow_all,
-        vec![
-            "p-kana-camel",
-            "p-diacritic",
-            "p-han-adj",
-            "p-cross-camel",
-            "p-camel",
-        ]
+        vec!["p-diacritic", "p-han-adj", "p-suffix", "p-camel",]
     );
 
     // Narrow time window excluding the diacritic/non-Han sessions runs direct scan to completion:
-    // `errorb` probes >=500 bulk hits and must NOT match `fooErrorBar` across camelCase boundary.
+    // `errorb` probes >=500 bulk hits and must NOT match `errorHandler`.
     assert!(
         execute(
             &db,
-            "errorb",
+            "errorb*",
             &SearchOptions {
                 project_kind: Some("path".into()),
                 project_key: Some("/narrow".into()),
@@ -1202,7 +1275,7 @@ fn direct_scan_fast_path_preserves_fts_token_and_diacritic_semantics() {
     // Top-3 across the whole DB hits direct scan and returns the exact 3 most recent matches.
     let top3: Vec<_> = execute(
         &db,
-        "error",
+        "error*",
         &SearchOptions {
             from: Some(1000.0),
             to: Some(5002.0),
@@ -1214,7 +1287,7 @@ fn direct_scan_fast_path_preserves_fts_token_and_diacritic_semantics() {
     .into_iter()
     .map(|r| r.reference.session_id)
     .collect();
-    assert_eq!(top3, vec!["p-han-adj", "p-cross-camel", "p-camel"]);
+    assert_eq!(top3, vec!["p-han-adj", "p-suffix", "p-camel"]);
 }
 
 #[test]
@@ -1244,5 +1317,28 @@ fn model_search_short_circuits_impossible_parts_on_empty_matches() {
         )
         .unwrap()
         .is_empty()
+    );
+}
+
+#[test]
+fn free_text_finds_file_paths_by_whole_word() {
+    let db = database();
+    let kinds = |query: &str| {
+        execute(&db, query, &SearchOptions::default())
+            .unwrap()
+            .into_iter()
+            .map(|hit| (hit.reference.session_id, hit.match_type))
+            .collect::<Vec<_>>()
+    };
+    let file = vec![("one".to_owned(), "file_path".to_owned())];
+    assert_eq!(kinds("src/widget.ts"), file);
+    assert_eq!(kinds("widg*"), file);
+    assert_eq!(kinds("ts"), file);
+    assert!(kinds("widge").is_empty());
+    let hit = &execute(&db, "widget", &SearchOptions::default()).unwrap()[0];
+    assert_eq!(hit.snippet, "edit src/Widget.ts \u{b7} 2 events");
+    assert_eq!(
+        hit.snippet_highlights,
+        vec![HighlightRange { start: 9, end: 15 }]
     );
 }

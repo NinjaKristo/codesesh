@@ -1,5 +1,5 @@
 ---
-import { copy, localeConfig, locales, type Locale } from "../data/landing";
+import { copy, localeConfig, type Locale } from "../data/landing";
 import { changelogCopy, changelogRoutes } from "../data/changelog";
 import { guideCopy, guideRoutes } from "../data/guides";
 import Icon from "./Icon.astro";
@@ -8,16 +8,12 @@ import { experience } from "../data/experience";
 interface Props {
   locale: Locale;
   page?: "landing" | "changelog" | "guides";
-  languageRoutes?: Record<Locale, string>;
 }
 
 const { locale, page = "landing" } = Astro.props;
 const t = copy[locale].header;
 const homeRoute = localeConfig[locale].route;
 const version = changelogCopy[locale].releases[0]!.version;
-const languageRoutes =
-  Astro.props.languageRoutes ??
-  (page === "changelog" ? changelogRoutes : undefined);
 
 const links = [
   { label: t.tour, href: `${homeRoute}#tour` },
@@ -61,21 +57,6 @@ const themes = [
       aria-label={localeConfig[locale].siteControlsLabel}
       role="group"
     >
-      <div
-        class="lang desktop-languages"
-        role="group"
-        aria-label={t.languageLabel}
-      >
-        {locales.map((item) => (
-          <a
-            href={languageRoutes?.[item] ?? localeConfig[item].route}
-            aria-current={locale === item ? "page" : undefined}
-            lang={localeConfig[item].language}
-          >
-            {localeConfig[item].switchLabel}
-          </a>
-        ))}
-      </div>
       <button
         type="button"
         data-sound-toggle
@@ -148,17 +129,6 @@ const themes = [
               </a>
             ))}
           </nav>
-          <div class="mlang" role="group" aria-label={t.languageLabel}>
-            {locales.map((item) => (
-              <a
-                href={languageRoutes?.[item] ?? localeConfig[item].route}
-                aria-current={locale === item ? "page" : undefined}
-                lang={localeConfig[item].language}
-              >
-                {localeConfig[item].switchLabel}
-              </a>
-            ))}
-          </div>
         </div>
       </details>
     </div>
@@ -238,27 +208,6 @@ const themes = [
     gap: 8px;
     margin-left: auto;
   }
-  .lang {
-    display: flex;
-    padding: 3px;
-    border-radius: 11px;
-    background: var(--side-accent);
-  }
-  .lang a {
-    padding: 7px 10px;
-    border-radius: 8px;
-    color: var(--muted);
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-  .lang a:hover {
-    color: var(--text);
-  }
-  .lang a[aria-current="page"] {
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: var(--sh-raised);
-  }
   .icon-btn {
     display: grid;
     place-items: center;
@@ -328,18 +277,6 @@ const themes = [
     background: var(--muted-bg);
     color: var(--text);
   }
-  .mlang {
-    display: flex;
-    gap: 2px;
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--border);
-  }
-  .mlang a {
-    flex: 1;
-    text-align: center;
-    font-size: 13px;
-  }
   @media (max-width: 1180px) {
     .nav {
       display: none;
@@ -353,9 +290,6 @@ const themes = [
     }
   }
   @media (max-width: 760px) {
-    .lang {
-      display: none;
-    }
     .gh span {
       display: none;
     }

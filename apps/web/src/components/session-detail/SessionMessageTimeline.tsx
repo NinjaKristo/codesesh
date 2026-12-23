@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import { memo, useCallback, useMemo, useRef } from "react";
 import { Collapsible } from "../ui/collapsible";
@@ -64,8 +63,6 @@ const TimelineSegment = memo(function TimelineSegment({
   onShowTooltip,
   onHideTooltip,
 }: TimelineSegmentProps) {
-  useLocale();
-
   const tooltipId = `timeline-tooltip-${entry.id}`;
   return (
     <span
@@ -94,8 +91,6 @@ export function SessionMessageTimeline({
   anchorRegistry,
   onNavigate,
 }: SessionMessageTimelineProps) {
-  useLocale();
-
   const rootRef = useRef<HTMLDivElement | null>(null);
   const activeIndex = useActiveTimelineIndex({ rootRef, entries, anchorRegistry });
   const trackLayout = getTrackLayout(entries.length);

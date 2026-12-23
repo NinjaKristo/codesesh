@@ -1,18 +1,18 @@
-# 测试取舍与平台边界
+# Test trade-offs and platform boundaries
 
-## 保留什么、不保留什么
+## What to keep and what not to keep
 
-测试只保留两类：
-1. **证明产品或逻辑假设**：一旦破坏会导致产品走样或数据出错的规则（真实格式解析与用量、增量刷新不丢不重、迁移保数据、费用不重算）。
-2. **保证打包、安装与发布**：原生制品格式、内嵌资源、launcher 与进程生命周期。
+Keep only two kinds of test:
+1. **Tests that prove a product or logic assumption**: rules that would distort the product or corrupt data if broken (parsing and usage from real formats, incremental refresh without loss or duplication, migrations that keep data, costs that are not counted twice).
+2. **Tests that protect packaging, installation and release**: native artifact format, embedded assets, the launcher and the process lifecycle.
 
-不保留只验证实现写法的测试：组件接线、mock 调用次数、渲染次数、文案、CSS 类名、DOM 结构、格式化辅助函数、快照式特征测试、性能预算及测试工具自测。同一假设只在最接近真实数据或用户行为的一层验证一次；不按覆盖率补齐用例，也不设覆盖率门槛。
+Do not keep tests that only verify how something is implemented: component wiring, mock call counts, render counts, copy, CSS class names, DOM structure, formatting helpers, snapshot-style characterization tests, performance budgets or self-tests of test tools. Verify each assumption once, at the layer closest to real data or user behavior. Do not add cases to raise coverage, and set no coverage threshold.
 
-## 平台与 CI 边界
+## Platform and CI boundaries
 
-完整 CI 矩阵以 `.github/workflows/ci.yml` 为事实源；以下记录跨平台设计的取舍理由：
+`.github/workflows/ci.yml` is the authority on the full CI matrix. These are the reasons behind the cross-platform design:
 
-- **仅改文档时跳过重任务**：过滤写在 `changes` job 上，不用 `paths-ignore`（工作流被跳过时必需检查不会上报，PR 会卡死）；必需检查只配置汇总的 `CI OK`。
-- **原生平台子集（`pnpm test:rust:platform`）**：纯逻辑由 Linux 全量套件验证；macOS arm64 与 Windows x64 仅在改动 Rust 或构建配置时运行存在 OS 差异的测试子集（文件元数据、监听、权限、锁、原子替换、SQLite、子进程与 Hub/Worker 恢复）；代码无 CPU 架构分支，故 macOS x64 不重复跑 Clippy 与平台单测。改名或新增平台相关模块时，须同步 `package.json` 的过滤条件。
-- **CI 与 Release 的 macOS 分工**：日常 CI 仅保留 `rust-platform` 单个 `macos-latest` runner，避免排队超时；原生打包与 Node 22 安装验收在 CI 覆盖 Linux 与 Windows，macOS 双架构制品打包、安装验收与四目标 `verify-set` 统一在 Release 工作流执行。
-- **LTO 分工**：CI 产物不发布，关闭 LTO 加速；Release 工作流构建 thin LTO 二进制并执行四目标安装与后端契约验收。
+- **Skip heavy jobs for docs-only changes**: the filter is on the `changes` job instead of `paths-ignore` (a skipped workflow never reports its required checks, which would block the PR). Only the summary job `CI OK` is configured as required.
+- **Native platform subset (`pnpm test:rust:platform`)**: the full Linux suite verifies pure logic. macOS arm64 and Windows x64 run only the tests affected by OS differences (file metadata, watching, permissions, locks, atomic replacement, SQLite, child processes and Hub/Worker recovery), and only when Rust or build configuration changes. The code has no CPU architecture branches, so macOS x64 does not repeat Clippy or the platform unit tests. When renaming or adding a platform-related module, update the filter in `package.json`.
+- **macOS in CI and Release**: everyday CI keeps a single `macos-latest` runner for `rust-platform` to avoid queue timeouts. CI covers native packaging and Node 22 install acceptance on Linux and Windows; packaging and install acceptance for both macOS architectures and the four-target `verify-set` run in the Release workflow.
+- **LTO**: CI artifacts are not released, so LTO is off for speed. The Release workflow builds thin LTO binaries and runs install and backend contract acceptance on all four targets.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AGENT_CATALOG, type SourceNode } from "@codesesh/contract";
-import { t } from "./pairing-messages";
+import { t } from "../../i18n/translate";
 import { createPairingToken, requestRescan, updateNode } from "../../lib/api";
 import { NodePairing } from "./NodePairing";
 import { NativeSelect } from "../ui/native-select";

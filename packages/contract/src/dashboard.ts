@@ -4,6 +4,8 @@ export type { ModelDistributionEntry } from "./generated/ModelDistributionEntry.
 export type { DashboardProjectStat } from "./generated/DashboardProjectStat.js";
 export type { DashboardProjectRollup } from "./generated/DashboardProjectRollup.js";
 export type { DashboardSmartTagStat } from "./generated/DashboardSmartTagStat.js";
+export type { DashboardToolStat } from "./generated/DashboardToolStat.js";
+export type { DashboardAgentToolStat } from "./generated/DashboardAgentToolStat.js";
 export type { DashboardPreviousTotals } from "./generated/DashboardPreviousTotals.js";
 export type { DashboardTotals } from "./generated/DashboardTotals.js";
 export type { DashboardAggregate } from "./generated/DashboardAggregate.js";

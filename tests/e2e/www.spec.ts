@@ -2,42 +2,17 @@ import { expect, test } from "./test-fixtures.js";
 
 const siteUrl = "https://codesesh.xingkaixin.me";
 
-const locales = [
-  { route: "/", language: "en", canonical: `${siteUrl}/` },
-  { route: "/zh/", language: "zh-CN", canonical: `${siteUrl}/zh/` },
-  { route: "/ja/", language: "ja", canonical: `${siteUrl}/ja/` },
-] as const;
+test("serves one English site", async ({ page }) => {
+  await page.goto("/");
 
-for (const locale of locales) {
-  test(`${locale.language} route serves its language and links the other locales`, async ({
-    page,
-  }) => {
-    await page.goto(locale.route);
-
-    await expect(page.locator("html")).toHaveAttribute("lang", locale.language);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", locale.canonical);
-    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
-      "href",
-      `${siteUrl}/`,
-    );
-    await expect(page.locator('link[rel="alternate"][hreflang="zh-CN"]')).toHaveAttribute(
-      "href",
-      `${siteUrl}/zh/`,
-    );
-    await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveAttribute(
-      "href",
-      `${siteUrl}/ja/`,
-    );
-    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
-      "href",
-      `${siteUrl}/`,
-    );
-    await expect(page.locator('header .desktop-languages a[aria-current="page"]')).toHaveAttribute(
-      "href",
-      locale.route,
-    );
-  });
-}
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteUrl}/`);
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
+    "href",
+    `${siteUrl}/`,
+  );
+  await expect(page.locator('a[href^="/ja/"]')).toHaveCount(0);
+});
 
 test("copies the install command with the clipboard API", async ({ page }) => {
   await page.addInitScript(() => {

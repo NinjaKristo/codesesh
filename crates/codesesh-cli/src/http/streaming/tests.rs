@@ -13,7 +13,7 @@ async fn sqlite_detail_stream_preserves_alias_cursor_and_large_transcript() {
     let source = root.path().join("rollout-large.jsonl");
     std::fs::write(&source,concat!(
         "{\"timestamp\":\"2026-09-01T10:00:00Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/fixture\"}}\n",
-        "{\"timestamp\":\"2026-09-01T10:00:01Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"text\":\"Fixture 中文 🔎\"}]}}\n"
+        "{\"timestamp\":\"2026-09-01T10:00:01Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"text\":\"Fixture \u{65e5}\u{672c} 🔎\"}]}}\n"
     )).unwrap();
     let mut data = parse_codex(&source, &Default::default(), &Pricing::bundled())
         .unwrap()
@@ -32,7 +32,7 @@ async fn sqlite_detail_stream_preserves_alias_cursor_and_large_transcript() {
             let mut message = message.clone();
             message.id = format!("m{index}");
             message.parts = vec![codesesh_core::model::MessagePart::Text {
-                text: "中文😀".repeat(512),
+                text: "\u{65e5}\u{672c}😀".repeat(512),
                 time_created: Some(message.time_created),
             }];
             message

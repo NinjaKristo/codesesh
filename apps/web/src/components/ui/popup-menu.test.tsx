@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 function Harness() {
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [choice, setChoice] = useState("en");
+  const [choice, setChoice] = useState("light");
 
   return (
     <Menu.Root modal={false}>
@@ -18,11 +18,11 @@ function Harness() {
         <Menu.Positioner side="top" align="start" sideOffset={8}>
           <Menu.Popup finalFocus={triggerRef}>
             <Menu.RadioGroup value={choice} onValueChange={setChoice}>
-              <Menu.RadioItem value="en" closeOnClick>
-                English
+              <Menu.RadioItem value="light" closeOnClick>
+                Light
               </Menu.RadioItem>
-              <Menu.RadioItem value="zh-CN" closeOnClick>
-                简体中文
+              <Menu.RadioItem value="dark" closeOnClick>
+                Dark
               </Menu.RadioItem>
             </Menu.RadioGroup>
             <Menu.Item>Shortcuts</Menu.Item>
@@ -40,18 +40,18 @@ describe("PopupMenu keyboard focus", () => {
     trigger.focus();
 
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    const english = screen.getByRole("menuitemradio", { name: "English" });
-    const chinese = screen.getByRole("menuitemradio", { name: "简体中文" });
+    const light = screen.getByRole("menuitemradio", { name: "Light" });
+    const dark = screen.getByRole("menuitemradio", { name: "Dark" });
     const shortcuts = screen.getByRole("menuitem", { name: "Shortcuts" });
-    expect(document.activeElement).toBe(english);
+    expect(document.activeElement).toBe(light);
 
-    fireEvent.keyDown(english, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(chinese);
+    fireEvent.keyDown(light, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(dark);
 
-    fireEvent.keyDown(chinese, { key: "ArrowDown" });
+    fireEvent.keyDown(dark, { key: "ArrowDown" });
     expect(document.activeElement).toBe(shortcuts);
 
-    fireEvent.click(chinese);
+    fireEvent.click(dark);
     await Promise.resolve();
     expect(screen.queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(trigger);

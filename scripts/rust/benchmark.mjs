@@ -122,7 +122,7 @@ function makeFixture(config) {
   for (let index = 0; index < config.sessions; index++) {
     const agent = config.agents[index % config.agents.length];
     const id = `019fdefe-bb8d-76f3-b988-${String(index).padStart(12, "0")}`;
-    const title = `Synthetic ${index} 中文 benchmark`;
+    const title = `Synthetic ${index} Größe benchmark`;
     if (agent === "codex") {
       const path = join(codexDir, `rollout-2026-09-01T10-00-00-${id}.jsonl`);
       const records = [
@@ -142,7 +142,7 @@ function makeFixture(config) {
             content: [
               {
                 type: m % 2 ? "output_text" : "input_text",
-                text: `${title} message ${m} ${m === 3 ? "benchmark-needle 搜索 🔎" : "context"} ${"deterministic synthetic content. ".repeat(12)}`,
+                text: `${title} message ${m} ${m === 3 ? "benchmark-needle søk 🔎" : "context"} ${"deterministic synthetic content. ".repeat(12)}`,
               },
             ],
           },
@@ -179,7 +179,7 @@ function makeFixture(config) {
         "INSERT INTO deepchat_messages (id,session_id,order_seq,role,content,metadata,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
       );
       for (let m = 0; m < config.messagesPerSession; m++) {
-        const text = `${title} message ${m} ${m === 3 ? "benchmark-needle 搜索 🔎" : "context"} ${"deterministic synthetic content. ".repeat(12)}`;
+        const text = `${title} message ${m} ${m === 3 ? "benchmark-needle søk 🔎" : "context"} ${"deterministic synthetic content. ".repeat(12)}`;
         insert.run(
           `${id}:${m}`,
           id,
@@ -210,7 +210,7 @@ function makeFixture(config) {
           epoch + index + m + 1,
           JSON.stringify({
             msg_id: `${id}:${m}`,
-            msg_content: `${title} message ${m} ${m === 3 ? "benchmark-needle 搜索 🔎" : "context"} ${"deterministic synthetic content. ".repeat(12)}`,
+            msg_content: `${title} message ${m} ${m === 3 ? "benchmark-needle søk 🔎" : "context"} ${"deterministic synthetic content. ".repeat(12)}`,
             finish_reason: m % 2 ? "stop" : null,
           }),
         );
@@ -417,7 +417,7 @@ async function web(fixture, config, command, hot = false, traffic = false) {
     const endpoints = {
       list: "/api/sessions",
       search: "/api/search?q=benchmark-needle",
-      searchUnicode: "/api/search?q=%E6%90%9C%E7%B4%A2",
+      searchUnicode: "/api/search?q=%E6%A4%9C%E7%B4%A2",
       detail: fixture.detailPath,
       ...(extraEndpoints
         ? {
@@ -929,46 +929,46 @@ for (const config of configurations) {
 report.completedAt = new Date().toISOString();
 save();
 const lines = [
-  "# Rust P6 同机配对性能记录",
+  "# Rust P6 same-machine paired performance record",
   "",
-  `阶段：${report.stage}。生成：${report.completedAt}。`,
+  `Stage: ${report.stage}. Generated: ${report.completedAt}.`,
   "",
-  `机器：${report.environment.cpu} / ${report.environment.os} ${report.environment.release} / ${report.environment.arch}；Node ${process.version}。每场景预热 ${warmups} 次，正式 ${samples} 次；每轮每端点 ${requests} 个请求。`,
+  `Machine: ${report.environment.cpu} / ${report.environment.os} ${report.environment.release} / ${report.environment.arch}; Node ${process.version}. Each scenario: ${warmups} warmups, ${samples} measured runs; ${requests} requests per endpoint per run.`,
   "",
-  "冷启动仅指删除应用 SQLite 缓存，未清空 OS 页缓存。正式测量期间暂停团队构建与重测试，系统后台负载未隔离。Web RSS 峰值为 200ms 采样最大值；CLI 峰值来自 OS high-water。时间均为墙钟；CPU 原始样本单独保存。",
+  "Cold start only means the app SQLite cache was deleted; the OS page cache was not cleared. Team builds and heavy tests were paused during measurement, but system background load was not isolated. Peak Web RSS is the maximum of 200ms samples; the CLI peak is the OS high-water mark. All times are wall clock; raw CPU samples are stored separately.",
   "",
-  `完整记录及原始样本：[JSON](${output.split(/[\\/]/).at(-1)})。完整 JSON 等价错误及执行错误共 ${report.errors.length} 项，保留在 errors；有错误时本报告不构成验收通过。`,
+  `Full record and raw samples: [JSON](${output.split(/[\\/]/).at(-1)}). JSON equivalence and execution errors: ${report.errors.length}, kept in errors. A report with errors is not a passed acceptance.`,
   "",
-  "| 工作负载 | 指标 | Node | Rust | Rust/Node |",
+  "| Workload | Metric | Node | Rust | Rust/Node |",
   "| --- | --- | ---: | ---: | ---: |",
   ...report.summary.map(
     (row) =>
-      `| ${row.workload} | ${row.metric} | ${row.nodeValue?.toFixed(2) ?? "缺失"} | ${row.rustValue?.toFixed(2) ?? "缺失"} | ${row.rustOverNode?.toFixed(3) ?? "缺失"} |`,
+      `| ${row.workload} | ${row.metric} | ${row.nodeValue?.toFixed(2) ?? "missing"} | ${row.rustValue?.toFixed(2) ?? "missing"} | ${row.rustOverNode?.toFixed(3) ?? "missing"} |`,
   ),
   "",
-  "`regressionScreen` 仅标记比值 > 1.2 供定位，不是新设的验收阈值。计划未约定统一加速倍数；不得据此忽略较小回退。大文件详情样本包含响应体接收，未计 JSON.parse；端点 p95 使用所有请求样本。",
+  "`regressionScreen` only flags ratios > 1.2 for investigation and is not an acceptance threshold. The plan sets no uniform speedup, so smaller regressions must not be ignored. Large file detail samples include receiving the response body but not JSON.parse; endpoint p95 uses all request samples.",
   "",
-  "未测项目：浏览器可交互时间、安装解压时间及Node完整传递依赖下载体积、查询计划、物理读写量、解析次数、SQLite独立首次索引、监听突发变化后的内存恢复、backfill队列深度和其中并发追加延迟，以及冷OS页缓存下的查询。混合历史另有独立清缓存 backfill 流量场景，duringBackfill 记录每次list/search/detail延迟与HTTP状态；未ready详情保留503。SQLite 写入引擎版本来自各后端缓存文件头；Node编译选项读取固定模块，Rust选项读取本机release静态构建归档代理，不声称来自安装后的CLI。",
+  "Not measured: browser time to interactive, install and unpack time and the full Node transitive download size, query plans, physical I/O, parse counts, a standalone first SQLite index, memory recovery after a burst of watched changes, backfill queue depth and concurrent append latency during it, and queries with a cold OS page cache. Mixed history has a separate cleared-cache backfill traffic scenario; duringBackfill records the latency and HTTP status of each list/search/detail request, and details that are not ready keep 503. The SQLite writer version comes from each backend cache file header; Node compile options are read from the pinned module, and Rust options from the local static release archive as a proxy, not from the installed CLI.",
   "",
-  "## 制品与覆盖边界",
+  "## Artifacts and coverage limits",
   "",
-  `制品记录在 JSON packaging：原生二进制 ${report.packaging.nativeBinaryBytes} bytes，内嵌 Web 构建输入 ${report.packaging.embeddedWebInputBytes} bytes；manifest 与候选 SHA 一致：${report.packaging.matchesCandidate}。Node 主包不含依赖与Node运行时，不能直接与Rust平台包比较完整安装成本。`,
+  `Artifacts are recorded in JSON packaging: native binary ${report.packaging.nativeBinaryBytes} bytes, embedded Web build input ${report.packaging.embeddedWebInputBytes} bytes; manifest matches candidate SHA: ${report.packaging.matchesCandidate}. The main Node package excludes dependencies and the Node runtime, so full install cost cannot be compared directly with the Rust platform package.`,
   "",
-  "appendVisibleMs 是首次消息 body 可见；appendPublishedMs 还要求 head.time_updated 达到追加事件时间且消息数一致。firstAppend 与 publishedAppend 原样记录两阶段 head、条数和完整摘要；完整等价断言在后者执行。诊断报告保留了 Node 首次 body 已新但 head 随后才发布的暂态，不对时间字段归一化。",
+  "appendVisibleMs is when the message body first becomes visible; appendPublishedMs also requires head.time_updated to reach the appended event time and message counts to match. firstAppend and publishedAppend record head, counts and full digests for both stages; full equivalence is asserted in the latter. The diagnostic report keeps the transient Node state where the first body was new before its head was published, without normalizing time fields.",
   "",
-  "Dashboard 请求覆盖 2026-09-01 至 2026-09-02 UTC，包含 activeHours；emoji查询针对fixture真实存在的 🔎。这是固定合成分布上的响应指标，不覆盖所有Agent或真实用户数据分布。",
+  "Dashboard requests cover 2026-09-01 to 2026-09-02 UTC and include activeHours; the emoji query targets a 🔎 that exists in the fixture. These are response metrics on a fixed synthetic distribution and do not cover every Agent or real user data.",
   "",
-  "## 错误与回退",
+  "## Errors and regressions",
   "",
   ...report.errors.map(
     (error) =>
-      `- ${error.workload} / ${error.backend ?? error.kind} / ${error.field ?? "执行"}：${(error.error ?? `${error.node} != ${error.rust}`).split("\n")[0]}`,
+      `- ${error.workload} / ${error.backend ?? error.kind} / ${error.field ?? "execution"}: ${(error.error ?? `${error.node} != ${error.rust}`).split("\n")[0]}`,
   ),
   ...report.summary
     .filter((row) => row.regressionScreen)
     .map(
       (row) =>
-        `- ${row.workload} ${row.metric}：Rust/Node ${row.rustOverNode.toFixed(3)}，需要定位。`,
+        `- ${row.workload} ${row.metric}: Rust/Node ${row.rustOverNode.toFixed(3)}, needs investigation.`,
     ),
   "",
 ];

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useLocale } from "../../hooks/useLocale";
 import { isNodeOnline, useNodeClock, useNodes } from "../../hooks/useNodes";
 import { t } from "../../i18n/translate";
 import { createPairingToken, setSourceIgnored } from "../../lib/api";
@@ -33,7 +32,6 @@ type Operation =
 const IDLE: Operation = { status: "idle" };
 
 export function NodePanel({ onClose }: { onClose: () => void }) {
-  useLocale();
   const query = useNodes();
   const now = useNodeClock();
   const [selectedId, setSelectedId] = useState<string | null>(null);

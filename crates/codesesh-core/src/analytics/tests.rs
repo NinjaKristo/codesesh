@@ -1742,3 +1742,68 @@ fn model_entry_refs_matches_visit_contributions_across_mixed_fixtures() {
     assert!(claude_only.contains("fb-missing"));
     assert!(!claude_only.contains("tree-root"));
 }
+
+#[test]
+fn tool_calls_compare_agents_within_the_window() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../storage/schema.sql"))
+        .unwrap();
+    let mut sessions = Vec::new();
+    for (agent, id, time, tools) in [
+        (
+            "codex",
+            "a",
+            200,
+            vec![(0, "shell", 3, 1), (1, "shell", 2, 0)],
+        ),
+        ("codex", "b", 210, vec![(0, "apply_patch", 1, 0)]),
+        ("claudecode", "c", 220, vec![(0, "bash", 4, 0)]),
+        ("claudecode", "old", 20, vec![(0, "bash", 90, 0)]),
+    ] {
+        let mut session = head(id, None, time);
+        session.reference.agent_name = agent.into();
+        let node = session.reference.source_node_id.clone();
+        let session_id = session.reference.session_id.clone();
+        db.execute("INSERT INTO sessions(source_node_id,agent_name,session_id,title,directory,project_identity_kind,project_identity_key,project_display_name,time_created,time_updated,activity_time,message_count,total_input_tokens,total_output_tokens,total_cost) VALUES(?,?,?,'t','/p','path','/p','p',1,?,?,2,0,0,0)", rusqlite::params![node, agent, session_id, time, time]).unwrap();
+        for (index, tool, calls, errors) in tools {
+            db.execute("INSERT OR IGNORE INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,content_text) VALUES(?,?,?,?,'m','assistant',1,'[]','')", rusqlite::params![node, agent, session_id, index]).unwrap();
+            db.execute(
+                "INSERT INTO message_tools VALUES(?,?,?,?,?,?,?)",
+                rusqlite::params![node, agent, session_id, index, tool, calls, errors],
+            )
+            .unwrap();
+        }
+        sessions.push(session);
+    }
+    let tree = SessionTree::new(&sessions);
+    let stats = tool_calls_by_agent(
+        &db,
+        &tree.view(),
+        &DashboardOptions {
+            by_agent_names: &[],
+            scope: &DashboardScope::default(),
+            from: Some(100.0),
+            to: 300.0,
+            agent_info: None,
+            compare: None,
+            cost_facts: None,
+            time_zone: &"UTC".parse().unwrap(),
+        },
+    )
+    .unwrap();
+    let rows: Vec<_> = stats
+        .iter()
+        .map(|s| {
+            (
+                s.agent.as_str(),
+                s.sessions,
+                s.calls,
+                s.errors,
+                s.tools.len(),
+            )
+        })
+        .collect();
+    assert_eq!(rows, [("codex", 2, 6, 1, 2), ("claudecode", 1, 4, 0, 1)]);
+    assert_eq!(stats[0].tools[0].tool, "shell");
+    assert_eq!(stats[0].tools[0].calls, 5);
+}

@@ -212,7 +212,7 @@ describe("Grok semantic tool results", () => {
   });
 
   it("decodes grep UTF-8 streams without interpreting no matches as a failure", () => {
-    const stdout = "<workspace_result>没有匹配</workspace_result>\n";
+    const stdout = "<workspace_result>No matches</workspace_result>\n";
     const stderr = "Search warning\n";
     const strategy = display("grep", {
       status: "completed",

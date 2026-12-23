@@ -72,7 +72,7 @@ test(
       assert.deepEqual(list.sessions[0].reference, REFERENCE);
       const detail = await readJson(server, DETAIL_PATH);
       assert.equal(detail.messages.length, 2);
-      assert.equal(detail.messages[0].parts[0].text, "Migration fixture 中文 🔎");
+      assert.equal(detail.messages[0].parts[0].text, "Migration fixture ünïcode 🔎");
       assert.equal(
         detail.messages[1].parts[0].text,
         "A deterministic searchable reply: migration-needle.",

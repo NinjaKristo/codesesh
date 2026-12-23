@@ -45,7 +45,7 @@ export interface SessionTreeNode {
 export interface SessionTree {
   /** Sessions with no parent_reference, in input order. */
   roots: SessionTreeNode[];
-  /** Sessions whose parent is not present in the input (未挂载), in input order. */
+  /** Sessions whose parent is not present in the input (unattached), in input order. */
   orphans: SessionTreeNode[];
   /** roots ∪ orphans, in input order — the set that owns the main axis. */
   entries: SessionTreeNode[];

@@ -109,8 +109,6 @@ The initial scan persists backfill progress. Later starts restore from the SQLit
 ## Usage guides
 
 - All guides: https://codesesh.xingkaixin.me/guides/
-- Chinese guides: https://codesesh.xingkaixin.me/zh/guides/
-- Japanese guides: https://codesesh.xingkaixin.me/ja/guides/
 - Getting started: https://codesesh.xingkaixin.me/guides/getting-started/
 - Session history: https://codesesh.xingkaixin.me/guides/session-history/
 - Claude Code session history: https://codesesh.xingkaixin.me/guides/claude-code-session-history/
@@ -127,16 +125,8 @@ The initial scan persists backfill progress. Later starts restore from the SQLit
 ## Links
 
 - Product site: https://codesesh.xingkaixin.me/
-- Chinese product site: https://codesesh.xingkaixin.me/zh/
-- Japanese product site: https://codesesh.xingkaixin.me/ja/
 - AI overview: https://codesesh.xingkaixin.me/llms.txt
 - Full AI knowledge file: https://codesesh.xingkaixin.me/llms-full.txt
 - Product changelog: https://codesesh.xingkaixin.me/changelog/
-- Chinese product changelog: https://codesesh.xingkaixin.me/zh/changelog/
-- Japanese product changelog: https://codesesh.xingkaixin.me/ja/changelog/
 - GitHub: https://github.com/xingkaixin/codesesh
 - npm: https://www.npmjs.com/package/codesesh
-
-## 中文说明
-
-CodeSesh 是一个本地开发者工具，用来发现、聚合、搜索和回放 21 种 AI 编码 Agent 的本地会话。会话内容与 SQLite 索引保留在用户电脑上，无需账号、云同步或会话遥测。

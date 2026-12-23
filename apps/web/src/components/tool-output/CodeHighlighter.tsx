@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { lazy, Suspense, useMemo } from "react";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { CODE_METRICS } from "./code-metrics";
@@ -21,8 +20,6 @@ const PrismHighlighter = lazy(() =>
 );
 
 function PlainCode({ text, highlightQuery }: { text: string; highlightQuery?: string }) {
-  useLocale();
-
   return (
     <pre
       className="console-mono m-0 overflow-x-auto whitespace-pre-wrap break-words p-3 text-[var(--code-fg)]"
@@ -34,7 +31,6 @@ function PlainCode({ text, highlightQuery }: { text: string; highlightQuery?: st
 }
 
 export function CodeHighlighter({ language, text, highlightQuery }: CodeHighlighterProps) {
-  useLocale();
   const highlightPattern = useMemo(() => buildHighlightPattern(highlightQuery), [highlightQuery]);
 
   return (

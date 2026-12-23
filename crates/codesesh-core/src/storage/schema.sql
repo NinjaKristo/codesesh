@@ -186,6 +186,8 @@ CREATE TABLE message_tools (
       session_id TEXT NOT NULL,
       message_index INTEGER NOT NULL,
       tool_name TEXT NOT NULL,
+      calls INTEGER NOT NULL DEFAULT 1,
+      errors INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (source_node_id, agent_name, session_id, message_index, tool_name),
       FOREIGN KEY (source_node_id, agent_name, session_id, message_index)
         REFERENCES messages(source_node_id, agent_name, session_id, message_index)
@@ -194,6 +196,9 @@ CREATE TABLE message_tools (
 
 CREATE INDEX idx_message_tools_filter
       ON message_tools(tool_name, agent_name, session_id);
+
+CREATE INDEX idx_message_tools_calls
+      ON message_tools(source_node_id, agent_name, session_id, tool_name, calls, errors);
 
 CREATE TABLE session_file_activity (
       source_node_id TEXT NOT NULL DEFAULT 'local',
@@ -288,6 +293,10 @@ CREATE VIRTUAL TABLE session_title_fts USING fts5(
       content='',
       contentless_delete=1
     );
+
+CREATE VIRTUAL TABLE message_vocab USING fts5vocab(message_fts, row);
+
+CREATE VIRTUAL TABLE session_title_vocab USING fts5vocab(session_title_fts, row);
 
 CREATE TABLE message_locator (
       message_rowid INTEGER PRIMARY KEY,

@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { Component, type ReactNode } from "react";
 
@@ -38,7 +37,6 @@ export class ErrorBoundary extends Component<Props, State> {
 }
 
 function ErrorFallback({ error }: { error?: Error }) {
-  useLocale();
   return (
     <div
       role="alert"

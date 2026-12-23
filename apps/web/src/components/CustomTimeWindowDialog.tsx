@@ -1,4 +1,3 @@
-import { useLocale } from "../hooks/useLocale";
 import { t } from "../i18n/translate";
 import { playSound } from "../lib/sound";
 import { Dialog } from "@base-ui/react/dialog";
@@ -33,7 +32,6 @@ export function CustomTimeWindowDialog({
   customTo?: string;
   onSelectCustom: (from: string, to: string) => void;
 }) {
-  useLocale();
   const prevOpenRef = useRef(false);
 
   useEffect(() => {
@@ -70,8 +68,6 @@ function CustomTimeWindowDialogContent({
   onOpenChange: (open: boolean) => void;
   onSelectCustom: (from: string, to: string) => void;
 }) {
-  useLocale();
-
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(() => initialTo ?? formatIsoDate(Date.now()));
 

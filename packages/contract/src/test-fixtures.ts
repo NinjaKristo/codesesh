@@ -139,6 +139,18 @@ export const SAMPLE_DASHBOARD_DATA = {
     },
   ],
   smartTagDistribution: [{ tag: "bugfix", sessions: 1, cost: 0.042 }],
+  toolCalls: [
+    {
+      agent: "claudecode",
+      sessions: 1,
+      calls: 4,
+      errors: 1,
+      tools: [
+        { tool: "bash", calls: 3, errors: 1 },
+        { tool: "read", calls: 1, errors: 0 },
+      ],
+    },
+  ],
   recentFileActivities: [],
   activeHours: null,
   modelCost: null,

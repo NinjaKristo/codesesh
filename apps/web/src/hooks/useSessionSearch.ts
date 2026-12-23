@@ -19,7 +19,6 @@ import type {
   SearchProjectOption,
 } from "../components/app/types";
 import {
-  COST_RANGE_OPTIONS,
   buildLocalRecentResults,
   buildSearchProjectOptions,
   buildSearchRequestOptions,
@@ -87,25 +86,20 @@ export function useSessionSearch(
     [location.hash, location.pathname, location.search, location.state, navigate],
   );
 
-  const costMin = useMemo(
-    () => COST_RANGE_OPTIONS.find((option) => option.id === searchFilters.costRange)?.costMin,
-    [searchFilters.costRange],
-  );
-
   const searchRequestOptions = useMemo<SearchRequestOptions>(
     () => ({
-      ...buildSearchRequestOptions(searchFilters, costMin),
+      ...buildSearchRequestOptions(searchFilters),
       from: timeWindow?.from,
       to: timeWindow?.to,
     }),
-    [searchFilters, costMin, timeWindow],
+    [searchFilters, timeWindow],
   );
 
   const usesServerSearch = computeUsesServerSearch(activeSearchQuery, searchFilters);
 
   const recentSearchResults = useMemo<SearchResult[]>(
-    () => buildLocalRecentResults(sessionIndexes, searchFilters, costMin),
-    [sessionIndexes, searchFilters, costMin],
+    () => buildLocalRecentResults(sessionIndexes, searchFilters),
+    [sessionIndexes, searchFilters],
   );
   const serverSearchQuery = useQuery({
     queryKey: queryKeys.search(activeSearchQuery, searchRequestOptions),

@@ -33,7 +33,11 @@ if (!inheritedE2eHome) {
     }
     writeFileSync(
       tokenizedFixturePath,
-      fixtureSessionTemplate.replaceAll(FIXTURE_PROJECT_DIR_TOKEN, e2eProjectDir),
+      fixtureSessionTemplate.replaceAll(
+        FIXTURE_PROJECT_DIR_TOKEN,
+        // The token sits inside JSON strings, so Windows backslashes must be escaped.
+        () => JSON.stringify(e2eProjectDir).slice(1, -1),
+      ),
     );
   }
 }

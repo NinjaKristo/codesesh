@@ -13,22 +13,14 @@ static USER_RULES: LazyLock<Vec<(usize, Regex)>> = LazyLock::new(|| {
     vec![
         (
             0,
-            pattern(
-                r"\b(fix|bug|error|crash|exception|fail(?:ed|ure)?)\b|修复|错误|报错|崩溃|异常",
-            ),
+            pattern(r"\b(fix|bug|error|crash|exception|fail(?:ed|ure)?)\b"),
         ),
         (
             1,
-            pattern(r"\b(refactor|rename|simplify|clean up|cleanup)\b|重构|重命名|简化|清理"),
+            pattern(r"\b(refactor|rename|simplify|clean up|cleanup)\b"),
         ),
-        (
-            2,
-            pattern(r"\b(add|create|implement|new|support|build)\b|新增|创建|实现|增加|开发|支持"),
-        ),
-        (
-            4,
-            pattern(r"\b(document|documentation|readme|docs?)\b|文档|说明"),
-        ),
+        (2, pattern(r"\b(add|create|implement|new|support|build)\b")),
+        (4, pattern(r"\b(document|documentation|readme|docs?)\b")),
     ]
 });
 // Testing, git and build-deploy tags; matched individually to skip already-set tags without PatternSet allocation.

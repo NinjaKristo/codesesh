@@ -1,4 +1,3 @@
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 import {
   lazy,
@@ -83,8 +82,6 @@ function LazySurface({
   fallback?: ReactNode;
   children: ReactNode;
 }) {
-  useLocale();
-
   const location = useLocation();
   return (
     <ErrorBoundary key={location.pathname}>
@@ -107,8 +104,6 @@ interface SessionDetailModel {
 interface OverviewModel {
   window: AppConfig["window"] | null;
   rangePreset: TimeWindowPreset;
-  unmatchedModelCount?: number;
-  onOpenPricing?: () => void;
 }
 
 interface ProjectAgentFilterModel {
@@ -214,8 +209,6 @@ function SearchRouteContent({
   search: SearchContentModel;
   controlsRef: RefObject<SearchControlsHandle | null>;
 }) {
-  useLocale();
-
   const filtersId = useId();
   const activeFilters = Object.values(search.filters).filter(Boolean).length;
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
@@ -292,8 +285,6 @@ function SearchRouteContent({
 }
 
 function LoadError({ load }: { load: LoadModel }) {
-  useLocale();
-
   return (
     <EmptyState
       role="alert"
@@ -319,8 +310,6 @@ function RootRouteContent({
   onSelectModel: (model: string, scope: DashboardFilters) => void;
   onSelectTag: (tag: SmartTag, scope: DashboardFilters) => void;
 }) {
-  useLocale();
-
   return (
     <RenderProfiler id="OverviewScreen" detail={{ projects: route.projectCount }}>
       <LazySurface>
@@ -328,8 +317,6 @@ function RootRouteContent({
           window={route.overview.window}
           agentCatalog={route.agentCatalog}
           rangePreset={route.overview.rangePreset}
-          unmatchedModelCount={route.overview.unmatchedModelCount}
-          onOpenPricing={route.overview.onOpenPricing}
           onSelectModel={onSelectModel}
           onSelectTag={onSelectTag}
         />
@@ -339,8 +326,6 @@ function RootRouteContent({
 }
 
 function ProjectsRouteContent({ route }: { route: ProjectsRouteModel }) {
-  useLocale();
-
   return (
     <LazySurface>
       <ProjectsOverview
@@ -361,8 +346,6 @@ function ProjectRouteContent({
   route: ProjectRouteModel;
   onSelectModel: (model: string, scope: DashboardFilters) => void;
 }) {
-  useLocale();
-
   return (
     <LazySurface>
       <ProjectDashboardView
@@ -384,8 +367,6 @@ function ProjectRouteContent({
 }
 
 function AgentRouteContent({ route }: { route: AgentRouteModel }) {
-  useLocale();
-
   const agentItems = useMemo(() => landingAgentItems(route.agents), [route.agents]);
   const toggleSessionBookmark = route.bookmarks.toggleSessionBookmark;
   const toggleBookmark = useCallback(
@@ -408,8 +389,6 @@ function AgentRouteContent({ route }: { route: AgentRouteModel }) {
 }
 
 function SessionRouteContent({ route }: { route: SessionRouteModel }) {
-  useLocale();
-
   const agentItems = useMemo(() => landingAgentItems(route.agents), [route.agents]);
   const { phase } = route.detail;
   const currentSession = phase.kind === "ready" ? phase.session : null;
@@ -497,8 +476,6 @@ function SessionRouteContent({ route }: { route: SessionRouteModel }) {
 }
 
 function MissingAgentRouteContent({ route }: { route: MissingAgentRouteModel }) {
-  useLocale();
-
   const agentItems = useMemo(() => landingAgentItems(route.agents), [route.agents]);
   return (
     <LazySurface>
@@ -518,8 +495,6 @@ function MissingAgentRouteContent({ route }: { route: MissingAgentRouteModel }) 
 }
 
 function InvalidRouteContent() {
-  useLocale();
-
   return (
     <div
       role="alert"
@@ -550,8 +525,6 @@ function RouteContent({
   onSelectModel: (model: string, scope: DashboardFilters) => void;
   onSelectTag: (tag: SmartTag, scope: DashboardFilters) => void;
 }) {
-  useLocale();
-
   switch (route.mode) {
     case "root":
       return (
@@ -573,8 +546,6 @@ function RouteContent({
 }
 
 export function AppRouteContent({ load, search, route }: AppRouteContentProps) {
-  useLocale();
-
   const { onChangeFilters } = search;
   const handleSelectModel = useCallback(
     (model: string, scope: DashboardFilters) => {

@@ -1,5 +1,4 @@
 import type { SourceNode } from "@codesesh/contract";
-import { useLocale } from "../../hooks/useLocale";
 import { t } from "../../i18n/translate";
 
 export function sourceName(sourceNodeId: string, nodes?: SourceNode[]) {
@@ -15,7 +14,6 @@ export function SourceBadge({
   sourceNodeId: string;
   nodes?: SourceNode[];
 }) {
-  useLocale();
   return (
     <span
       className="break-all text-xs text-[var(--console-muted)]"

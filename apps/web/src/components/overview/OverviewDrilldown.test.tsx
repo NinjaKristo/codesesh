@@ -93,6 +93,7 @@ function LocationSearch() {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -142,6 +143,7 @@ describe("OverviewScreen chart drill-down", () => {
       </Wrapper>,
     );
 
+    fireEvent.click(await screen.findByRole("button", { name: "Daily tokens" }));
     const columns = await screen.findAllByTestId("overview-daily-column");
     fireEvent.click(columns[1]!);
     expect(screen.getByTestId("location-search").textContent).toBe(
@@ -183,7 +185,7 @@ describe("OverviewScreen chart drill-down", () => {
     expect(clearedCodexButton.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("renders recent sessions and smart tags on global dashboard only and drills into search by tag", async () => {
+  it("renders recent sessions on the global dashboard only and drills into search by tag", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>
@@ -227,7 +229,8 @@ describe("OverviewScreen chart drill-down", () => {
     expect(recentRows[0]!.getAttribute("href")).toBe("/claudecode/recent-1");
     expect(within(recentRows[0]!).getByText("Custom recent title")).toBeTruthy();
     expect(within(recentRows[0]!).getByText("bugfix")).toBeTruthy();
-    expect(within(recentPanel).queryAllByRole("button")).toHaveLength(0);
+    // Only the card title is a button; every row is a link.
+    expect(within(recentPanel).getAllByRole("button")).toHaveLength(1);
 
     const smartTagsPanel = screen.getByTestId("overview-smart-tags");
     expect(within(smartTagsPanel).getAllByTestId("overview-smart-tag-row")).toHaveLength(2);
@@ -254,7 +257,104 @@ describe("OverviewScreen chart drill-down", () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId("overview-recent-sessions")).toBeNull();
-      expect(screen.queryByTestId("overview-smart-tags")).toBeNull();
     });
+  });
+
+  it("remembers folded cards, but always starts with Daily tokens closed at the bottom", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json(richDashboard))),
+    );
+    const renderOverview = () => {
+      const { Wrapper } = createQueryWrapper();
+      return render(
+        <Wrapper>
+          <MemoryRouter>
+            <OverviewScreen
+              window={{ from: 1, to: 2, days: 7 }}
+              rangePreset="7d"
+              agentCatalog={createAgentCatalog([])}
+            />
+          </MemoryRouter>
+        </Wrapper>,
+      );
+    };
+    const isOpen = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-expanded");
+
+    const first = renderOverview();
+    const workTypes = await screen.findByRole("button", { name: "Work types" });
+    const cards = [...first.container.querySelectorAll("h3")].map((heading) => heading.textContent);
+    expect(cards.at(-1)).toBe("Daily tokens");
+    expect(isOpen("Daily tokens")).toBe("false");
+    fireEvent.click(workTypes);
+    fireEvent.click(screen.getByRole("button", { name: "Daily tokens" }));
+    expect(isOpen("Work types")).toBe("false");
+    expect(isOpen("Daily tokens")).toBe("true");
+    first.unmount();
+
+    renderOverview();
+    await screen.findByRole("button", { name: "Work types" });
+    expect(isOpen("Work types")).toBe("false");
+    expect(isOpen("By model")).toBe("true");
+    expect(isOpen("Daily tokens")).toBe("false");
+  });
+
+  it("compares how agents call tools", async () => {
+    const dashboard: DashboardData = {
+      ...richDashboard,
+      toolCalls: [
+        {
+          agent: "codex",
+          sessions: 2,
+          calls: 30,
+          errors: 3,
+          tools: [
+            { tool: "shell_command", calls: 20, errors: 3 },
+            { tool: "patch", calls: 10, errors: 0 },
+          ],
+        },
+        {
+          agent: "claudecode",
+          sessions: 4,
+          calls: 10,
+          errors: 0,
+          tools: [{ tool: "read", calls: 10, errors: 0 }],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json(dashboard))),
+    );
+    const { Wrapper } = createQueryWrapper();
+    render(
+      <Wrapper>
+        <MemoryRouter>
+          <OverviewScreen
+            window={{ from: 1, to: 2, days: 7 }}
+            rangePreset="7d"
+            agentCatalog={createAgentCatalog([])}
+          />
+        </MemoryRouter>
+      </Wrapper>,
+    );
+
+    const section = await screen.findByTestId("overview-tool-calls");
+    expect(within(screen.getByTestId("overview-smart-tags")).getByText("40 calls")).toBeTruthy();
+    const rows = within(section).getAllByTestId("overview-tool-agent-row");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByText("15.0")).toBeTruthy();
+    expect(within(rows[1]!).getByText("2.5")).toBeTruthy();
+    expect(within(rows[0]!).getByRole("img").getAttribute("aria-label")).toBe(
+      "Shell 67%, Edit 33%",
+    );
+    fireEvent.click(within(rows[0]!).getByRole("button"));
+    const shell = within(rows[0]!).getByRole("row", { name: /shell_command/ });
+    expect(
+      within(shell)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["20", "10.0", "67%", "15%"]);
   });
 });
