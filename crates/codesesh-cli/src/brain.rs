@@ -35,6 +35,7 @@ pub struct Progress {
     pub importing: Option<String>,
     pub imported: usize,
     pub reading_sessions: bool,
+    pub session_error: Option<String>,
     pub import_error: Option<String>,
     pub vector_error: Option<String>,
 }
@@ -107,15 +108,15 @@ impl Brain {
     async fn keep_current(self: Arc<Self>, runtime: Runtime) {
         loop {
             self.update(|progress| progress.reading_sessions = true);
-            if let Err(error) = self.copy_sessions(&runtime).await
-                && let Some(logger) = crate::logging::current()
-            {
-                logger.warn(
-                    "brain.sessions.error",
-                    &json!({"error": format!("{error:#}")}),
-                );
-            }
-            self.update(|progress| progress.reading_sessions = false);
+            let copied = self.copy_sessions(&runtime).await;
+            self.update(|progress| {
+                progress.reading_sessions = false;
+                progress.session_error = match copied {
+                    Ok(0) => None,
+                    Ok(failed) => Some(format!("{failed} coding sessions could not be read")),
+                    Err(error) => Some(format!("Coding sessions could not be read: {error:#}")),
+                };
+            });
             let result = self.make_vectors().await;
             self.update(|progress| {
                 progress.vector_error = result.err().map(|error| format!("{error:#}"));
@@ -163,7 +164,8 @@ impl Brain {
         self.read(BrainStore::totals).await
     }
 
-    async fn copy_sessions(&self, runtime: &Runtime) -> Result<()> {
+    /// Copies new and changed sessions, and returns how many could not be read.
+    async fn copy_sessions(&self, runtime: &Runtime) -> Result<usize> {
         let stamps = runtime.read(session_stamps).await?;
         let changed: Vec<(SessionStamp, String)> = self
             .read(move |store| {
@@ -181,8 +183,9 @@ impl Brain {
                 Ok(changed)
             })
             .await?;
+        let mut failed = 0;
         for (stamp, print) in changed {
-            let conversation = runtime
+            let read = runtime
                 .read(move |db| {
                     let messages = session_text(db, &stamp)?
                         .into_iter()
@@ -199,11 +202,15 @@ impl Brain {
                         messages,
                     })
                 })
-                .await?;
+                .await;
+            let Ok(conversation) = read else {
+                failed += 1;
+                continue;
+            };
             self.write(move |store| store.save(&conversation, &print))
                 .await?;
         }
-        Ok(())
+        Ok(failed)
     }
 
     async fn make_vectors(&self) -> Result<()> {

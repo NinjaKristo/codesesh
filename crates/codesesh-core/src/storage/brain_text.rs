@@ -24,9 +24,10 @@ pub struct SessionText {
     pub text: String,
 }
 
+/// Some agents record fractional milliseconds, which SQLite keeps as REAL; hence the casts.
 pub fn session_stamps(db: &Connection) -> Result<Vec<SessionStamp>> {
     let mut statement = db.prepare(
-        "SELECT source_node_id,agent_name,session_id,title,time_created,MAX(activity_time,COALESCE(time_updated,0)),message_count FROM sessions ORDER BY activity_time DESC",
+        "SELECT source_node_id,agent_name,session_id,title,CAST(time_created AS INTEGER),CAST(MAX(activity_time,COALESCE(time_updated,0)) AS INTEGER),message_count FROM sessions ORDER BY activity_time DESC",
     )?;
     let rows = statement.query_map([], |row| {
         Ok(SessionStamp {
@@ -44,7 +45,7 @@ pub fn session_stamps(db: &Connection) -> Result<Vec<SessionStamp>> {
 
 pub fn session_text(db: &Connection, session: &SessionStamp) -> Result<Vec<SessionText>> {
     let mut statement = db.prepare_cached(
-        "SELECT role,time_created,parts_json,parts_format_version FROM messages WHERE source_node_id=? AND agent_name=? AND session_id=? ORDER BY message_index",
+        "SELECT role,CAST(time_created AS INTEGER),parts_json,parts_format_version FROM messages WHERE source_node_id=? AND agent_name=? AND session_id=? ORDER BY message_index",
     )?;
     let rows = statement.query_map(
         params![

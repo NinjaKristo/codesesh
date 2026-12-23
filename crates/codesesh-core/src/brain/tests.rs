@@ -207,6 +207,23 @@ fn pieces_stay_small_keep_all_words_and_drop_encoded_data() {
 }
 
 #[test]
+fn reads_sessions_whose_times_have_fractions() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        r#"CREATE TABLE sessions(source_node_id,agent_name,session_id,title,time_created INTEGER,time_updated INTEGER,activity_time INTEGER,message_count);
+        CREATE TABLE messages(source_node_id,agent_name,session_id,message_index,role,time_created INTEGER,parts_json,parts_format_version);
+        INSERT INTO sessions VALUES('local','pi','s','T',10.5,20.25,20.25,1);
+        INSERT INTO messages VALUES('local','pi','s',0,'assistant',11.5,'[{"type":"text","text":"Hello"},{"type":"tool","tool":"bash","state":{"status":"completed","input":{"command":"ls"},"output":"a.txt"}}]',1);"#,
+    )
+    .unwrap();
+    let stamps = crate::storage::session_stamps(&db).unwrap();
+    assert_eq!((stamps[0].created_at, stamps[0].updated_at), (10, 20));
+    let text = crate::storage::session_text(&db, &stamps[0]).unwrap();
+    assert_eq!(text[0].created_at, 11);
+    assert_eq!(text[0].text, "Hello\n[tool bash] \nls\na.txt");
+}
+
+#[test]
 fn answers_are_kept_as_one_growing_chat() {
     let (_dir, mut store) = store();
     let sources = json!([{"title":"Pump"}]);

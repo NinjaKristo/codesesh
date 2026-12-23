@@ -19,6 +19,7 @@ const status = {
     importing: null,
     imported: 0,
     readingSessions: false,
+    sessionError: null,
     importError: null,
     vectorError: "Ollama is not running.",
   },

@@ -12,6 +12,7 @@ export interface BrainStatus {
     importing: string | null;
     imported: number;
     readingSessions: boolean;
+    sessionError: string | null;
     importError: string | null;
     vectorError: string | null;
   };

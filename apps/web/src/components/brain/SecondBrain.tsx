@@ -50,6 +50,7 @@ function StatusLine({ status }: { status: BrainStatus }) {
               ])
             : t("All {0} pieces can be searched by meaning", [formatInt(totals.chunks)])}
       </p>
+      {progress.sessionError ? <Problem>{progress.sessionError}</Problem> : null}
       {progress.vectorError ? (
         <Problem>
           {progress.vectorError} {t("Word search still works.")}
