@@ -1,5 +1,6 @@
 pub mod agents;
 pub mod app_paths;
+pub mod brain;
 pub mod data_migration;
 pub mod model;
 pub mod projects;

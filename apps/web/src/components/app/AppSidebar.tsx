@@ -33,7 +33,7 @@ import { AgentIcon } from "../AgentIcon";
 import { RenderProfiler } from "../RenderProfiler";
 import { ResourceLoadFailure } from "../ResourceLoadFailure";
 import { SessionActionsMenu } from "../SessionActionsMenu";
-import { Bookmark, Folder, LayoutDashboard, PanelLeftClose, Search } from "../ui/icons";
+import { Bookmark, Brain, Folder, LayoutDashboard, PanelLeftClose, Search } from "../ui/icons";
 import { EmptyState } from "../ui/empty-state";
 import { Kbd } from "../ui/kbd";
 import { OverflowTooltip, OverflowTooltipGroup } from "../ui/overflow-tooltip";
@@ -537,6 +537,21 @@ export function AppSidebar({
             </OverflowTooltipGroup>
           )}
         </section>
+
+        <hr className="mx-2 my-2 border-[var(--console-border)]" />
+        <nav aria-label={t("2nd brain")}>
+          <Link
+            to="/second-brain"
+            aria-current={viewState.mode === "brain" && !isSearchMode ? "page" : undefined}
+            className={navItemClass(viewState.mode === "brain" && !isSearchMode)}
+          >
+            <Brain
+              aria-hidden="true"
+              className="size-[18px] shrink-0 text-[var(--console-text-secondary)]"
+            />
+            <span className="min-w-0 flex-1 truncate">{t("2nd brain")}</span>
+          </Link>
+        </nav>
 
         {/* Show sessions for the active project or agent route. */}
         {selectedProjectNavigationId || viewState.mode === "agent" ? (

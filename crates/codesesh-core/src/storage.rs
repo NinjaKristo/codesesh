@@ -1,4 +1,5 @@
 pub(crate) mod body;
+pub(crate) mod brain_text;
 mod cursor;
 mod facts;
 mod hub;
@@ -33,6 +34,7 @@ pub struct StorageProgress {
     pub total: Option<u64>,
 }
 
+pub use brain_text::{SessionStamp, SessionText, session_stamps, session_text};
 pub(crate) use read::detail as detail_from_connection;
 #[cfg(test)]
 pub(crate) use read::detail_with_cursor;

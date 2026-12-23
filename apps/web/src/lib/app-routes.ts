@@ -2,6 +2,7 @@ import type { LoaderFunctionArgs, RouteObject } from "react-router-dom";
 
 export const APP_ROUTE_IDS = {
   agent: "agent",
+  brain: "brain",
   notFound: "not-found",
   project: "project",
   projects: "projects",
@@ -19,6 +20,7 @@ export const appRouteChildren: RouteObject[] = [
       { path: ":projectKind/:projectKey", id: APP_ROUTE_IDS.project },
     ],
   },
+  { path: "second-brain", id: APP_ROUTE_IDS.brain },
   {
     path: ":agentKey",
     id: APP_ROUTE_IDS.agent,

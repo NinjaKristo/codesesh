@@ -2,11 +2,13 @@ export { ApiRequestError } from "./api-client";
 export type { DashboardFilters, ProjectSort, SearchRequestOptions } from "./api-client";
 
 import { createApiClient } from "./api-client";
+import { createBrainApi } from "./brain-api";
 import { createClientTelemetry } from "./client-telemetry";
 import { resolveRemoteAccess } from "./remote-access";
 import { createSessionUpdateSubscriber } from "./session-updates";
 
 const remoteAccess = resolveRemoteAccess();
+export const brainApi = createBrainApi(remoteAccess);
 export const apiClient = createApiClient(remoteAccess);
 
 export const {

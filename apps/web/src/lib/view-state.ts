@@ -5,6 +5,7 @@ import { isProjectIdentityKind } from "./projects";
 export type ViewState =
   | { mode: "root"; activeAgentKey: null; activeSessionId: null }
   | { mode: "projects"; activeAgentKey: null; activeSessionId: null }
+  | { mode: "brain"; activeAgentKey: null; activeSessionId: null }
   | {
       mode: "project";
       activeAgentKey: null;
@@ -42,6 +43,9 @@ export function viewStateFromRouteMatches(
   }
   if (match.id === APP_ROUTE_IDS.projects) {
     return { mode: "projects", activeAgentKey: null, activeSessionId: null };
+  }
+  if (match.id === APP_ROUTE_IDS.brain) {
+    return { mode: "brain", activeAgentKey: null, activeSessionId: null };
   }
   if (match.id === APP_ROUTE_IDS.project) {
     const kind = match.params.projectKind;

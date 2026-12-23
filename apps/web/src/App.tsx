@@ -620,6 +620,7 @@ export default function App() {
         bookmarks: bookmarkActions,
       };
       break;
+    case "brain":
     case "invalidRoute":
       routeContent = viewState;
       break;
@@ -729,7 +730,12 @@ export default function App() {
         resumeDescriptionId={resumeDescriptionId}
       />
     );
-  } else if (!sessionRouteActive && timeWindow && timeWindowController.preset) {
+  } else if (
+    !sessionRouteActive &&
+    (viewState.mode !== "brain" || isSearchMode) &&
+    timeWindow &&
+    timeWindowController.preset
+  ) {
     headerActions = (
       <>
         {searchExitButton}

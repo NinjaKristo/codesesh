@@ -15,6 +15,7 @@ import { ResourceLoadFailure } from "../ResourceLoadFailure";
 import { SessionActionsMenu } from "../SessionActionsMenu";
 import {
   Bookmark,
+  Brain,
   Check,
   ChevronDown,
   ChevronUp,
@@ -269,6 +270,19 @@ export function MobileBottomNav({
             <span className="console-mono inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--console-surface)] px-1.5 text-[10.5px] font-semibold text-[var(--console-muted)]">
               {model.projectCount}
             </span>
+          </Link>
+
+          <Link
+            to="/second-brain"
+            onClick={() => {
+              if (model.isSearchMode) actions.onCloseSearch();
+              setOpenTray(null);
+              onCloseQuickNav?.();
+            }}
+            className="flex items-center gap-2.5 border-b border-[var(--console-border)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--console-text)] motion-press"
+          >
+            <Brain aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{t("2nd brain")}</span>
           </Link>
 
           <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1 text-[10.5px] font-semibold tracking-wider text-[var(--console-muted)] uppercase">

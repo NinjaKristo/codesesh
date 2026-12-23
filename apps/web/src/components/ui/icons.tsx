@@ -6,6 +6,7 @@ import {
   ArrowUpRight01Icon,
   BookOpenTextIcon,
   Bookmark01Icon,
+  Brain02Icon,
   BrowserIcon,
   CalendarRangeIcon,
   Cancel01Icon,
@@ -72,6 +73,7 @@ function toIcon(icon: IconSvgElement) {
 export const ArrowUpRight = /*#__PURE__*/ toIcon(ArrowUpRight01Icon);
 export const BookOpenText = /*#__PURE__*/ toIcon(BookOpenTextIcon);
 export const Bookmark = /*#__PURE__*/ toIcon(Bookmark01Icon);
+export const Brain = /*#__PURE__*/ toIcon(Brain02Icon);
 export const Bot = /*#__PURE__*/ toIcon(RobotIcon);
 export const CalendarRange = /*#__PURE__*/ toIcon(CalendarRangeIcon);
 export const Check = /*#__PURE__*/ toIcon(CheckIcon);

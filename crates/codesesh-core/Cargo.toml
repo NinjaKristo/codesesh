@@ -33,6 +33,7 @@ walkdir.workspace = true
 
 tempfile = "3.27"
 prost = "0.14"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]
 winapi-util = "0.1"

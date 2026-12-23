@@ -1,4 +1,5 @@
 mod assets;
+mod brain;
 mod cache_open;
 mod http;
 mod logging;
@@ -252,7 +253,18 @@ async fn run() -> Result<()> {
         token.clone(),
         enabled_agents,
     );
-    let router = router(&runtime, &pricing_controller, saved, options, hub_enabled);
+    let brain = options
+        .loopback_authority
+        .then(|| brain::Brain::start(&environment.home, runtime.clone()))
+        .flatten();
+    let router = router(
+        &runtime,
+        &pricing_controller,
+        saved,
+        options,
+        hub_enabled,
+        brain,
+    );
     let listening = listening_summary(
         plan.public_origin.as_deref(),
         &addresses,
@@ -636,9 +648,11 @@ fn router(
     saved: Option<StateStore>,
     options: http::Options,
     hub_enabled: bool,
+    brain: Option<Arc<brain::Brain>>,
 ) -> axum::Router {
     let state = http::State::new(runtime.clone(), pricing_controller.clone(), saved, options);
-    let state = Arc::new(if hub_enabled { state.with_hub() } else { state });
+    let state = if hub_enabled { state.with_hub() } else { state };
+    let state = Arc::new(state.with_brain(brain));
     http::spawn_page_expiry(&state);
     http::router(state)
 }

@@ -1,3 +1,4 @@
+mod brain;
 mod catalog;
 mod compression;
 mod etag;
@@ -142,9 +143,16 @@ pub struct State {
         Arc<Mutex<catalog::CatalogCache<Arc<codesesh_core::analytics::CompactCostFacts>>>>,
     pricing_write_lock: Arc<AsyncMutex<()>>,
     query_scope: codesesh_core::search::QueryScope,
+    /// Present only when the server answers this computer alone.
+    brain: Option<Arc<crate::brain::Brain>>,
 }
 
 impl State {
+    pub fn with_brain(mut self, brain: Option<Arc<crate::brain::Brain>>) -> Self {
+        self.brain = brain;
+        self
+    }
+
     pub fn with_hub(mut self) -> Self {
         self.hub_enabled = true;
         self.index_html = security::build_bootstrapped_html(&self.options, true);
@@ -191,6 +199,7 @@ impl State {
             pricing_unmatched_cache: Arc::new(Mutex::new(catalog::CatalogCache::default())),
             all_facts_cache: Arc::new(Mutex::new(catalog::CatalogCache::default())),
             pricing_write_lock: Arc::new(AsyncMutex::new(())),
+            brain: None,
         }
     }
     async fn state_stamp_and_aliases(&self) -> (Option<(i64, u64)>, CachedAliases) {
@@ -366,6 +375,13 @@ pub fn router(state: Arc<State>) -> Router {
             "/api/session-aliases/nodes/{source}/{agent}/{id}",
             put(saved::alias_put).delete(saved::alias_delete),
         )
+        .route("/api/brain/status", get(brain::status))
+        .route("/api/brain/exports", get(brain::exports))
+        .route("/api/brain/import", post(brain::import))
+        .route("/api/brain/conversations", get(brain::list))
+        .route("/api/brain/conversations/{id}", get(brain::conversation))
+        .route("/api/brain/search", post(brain::search))
+        .route("/api/brain/ask", post(brain::ask))
         .route("/api/events", get(events::events))
         .route("/api/logs", post(logs::post))
         .fallback(security::static_file)
