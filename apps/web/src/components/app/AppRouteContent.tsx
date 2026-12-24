@@ -38,6 +38,7 @@ import { Funnel, RefreshCw, XCircle } from "../ui/icons";
 const loadDetailLanding = () => import("../DetailLanding");
 const loadOverviewScreen = () => import("../overview/OverviewScreen");
 const loadProjects = () => import("../Projects");
+const loadPromptLibrary = () => import("../prompts/PromptLibrary");
 const loadSecondBrain = () => import("../brain/SecondBrain");
 const loadSessionDetail = () => import("../SessionDetail");
 const loadSearchResultsPanel = () => import("./SearchResultsPanel");
@@ -49,6 +50,8 @@ export function preloadRouteChunk(pathname: string): void {
     void loadProjects();
   } else if (pathname.startsWith("/second-brain")) {
     void loadSecondBrain();
+  } else if (pathname === "/prompts") {
+    void loadPromptLibrary();
   } else {
     const segments = pathname.split("/").filter(Boolean);
     if (segments.length >= 2) {
@@ -70,6 +73,9 @@ const ProjectsOverview = lazy(() =>
 );
 const ProjectDashboardView = lazy(() =>
   loadProjects().then((module) => ({ default: module.ProjectDashboardView })),
+);
+const PromptLibrary = lazy(() =>
+  loadPromptLibrary().then((module) => ({ default: module.PromptLibrary })),
 );
 const SecondBrain = lazy(() =>
   loadSecondBrain().then((module) => ({ default: module.SecondBrain })),
@@ -190,7 +196,7 @@ export type AppRouteModel =
   | AgentRouteModel
   | SessionRouteModel
   | MissingAgentRouteModel
-  | Extract<ViewState, { mode: "brain" | "invalidRoute" }>;
+  | Extract<ViewState, { mode: "brain" | "prompts" | "invalidRoute" }>;
 
 interface AppRouteContentProps {
   load: LoadModel;
@@ -550,6 +556,12 @@ function RouteContent({
       return (
         <LazySurface>
           <SecondBrain />
+        </LazySurface>
+      );
+    case "prompts":
+      return (
+        <LazySurface>
+          <PromptLibrary />
         </LazySurface>
       );
     case "invalidRoute":

@@ -67,6 +67,8 @@ export function buildRouteHeaderModel(input: RouteHeaderInput): RouteHeaderModel
       return { title: t("Dashboard"), count: null, breadcrumbs: [], hero: null };
     case "brain":
       return { title: t("2nd brain"), count: null, breadcrumbs: [], hero: null };
+    case "prompts":
+      return { title: t("Prompts"), count: null, breadcrumbs: [], hero: null };
     case "projects":
       return { title: t("All projects"), count: input.projectCount, breadcrumbs: [], hero: null };
     case "project": {

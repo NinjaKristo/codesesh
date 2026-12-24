@@ -621,6 +621,7 @@ export default function App() {
       };
       break;
     case "brain":
+    case "prompts":
     case "invalidRoute":
       routeContent = viewState;
       break;
@@ -732,7 +733,7 @@ export default function App() {
     );
   } else if (
     !sessionRouteActive &&
-    (viewState.mode !== "brain" || isSearchMode) &&
+    ((viewState.mode !== "brain" && viewState.mode !== "prompts") || isSearchMode) &&
     timeWindow &&
     timeWindowController.preset
   ) {

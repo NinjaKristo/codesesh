@@ -33,7 +33,15 @@ import { AgentIcon } from "../AgentIcon";
 import { RenderProfiler } from "../RenderProfiler";
 import { ResourceLoadFailure } from "../ResourceLoadFailure";
 import { SessionActionsMenu } from "../SessionActionsMenu";
-import { Bookmark, Brain, Folder, LayoutDashboard, PanelLeftClose, Search } from "../ui/icons";
+import {
+  Bookmark,
+  Brain,
+  Folder,
+  LayoutDashboard,
+  NotebookPen,
+  PanelLeftClose,
+  Search,
+} from "../ui/icons";
 import { EmptyState } from "../ui/empty-state";
 import { Kbd } from "../ui/kbd";
 import { OverflowTooltip, OverflowTooltipGroup } from "../ui/overflow-tooltip";
@@ -539,7 +547,7 @@ export function AppSidebar({
         </section>
 
         <hr className="mx-2 my-2 border-[var(--console-border)]" />
-        <nav aria-label={t("2nd brain")}>
+        <nav aria-label={t("2nd brain and prompts")}>
           <Link
             to="/second-brain"
             aria-current={viewState.mode === "brain" && !isSearchMode ? "page" : undefined}
@@ -550,6 +558,17 @@ export function AppSidebar({
               className="size-[18px] shrink-0 text-[var(--console-text-secondary)]"
             />
             <span className="min-w-0 flex-1 truncate">{t("2nd brain")}</span>
+          </Link>
+          <Link
+            to="/prompts"
+            aria-current={viewState.mode === "prompts" && !isSearchMode ? "page" : undefined}
+            className={navItemClass(viewState.mode === "prompts" && !isSearchMode)}
+          >
+            <NotebookPen
+              aria-hidden="true"
+              className="size-[18px] shrink-0 text-[var(--console-text-secondary)]"
+            />
+            <span className="min-w-0 flex-1 truncate">{t("Prompts")}</span>
           </Link>
         </nav>
 

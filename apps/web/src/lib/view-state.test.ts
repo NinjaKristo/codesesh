@@ -36,6 +36,7 @@ describe("viewStateFromRouteMatches", () => {
     });
     expect(viewState("/projects").mode).toBe("projects");
     expect(viewState("/second-brain").mode).toBe("brain");
+    expect(viewState("/prompts").mode).toBe("prompts");
     expect(viewState("/claudecode")).toEqual({
       mode: "agent",
       activeAgentKey: "claudecode",

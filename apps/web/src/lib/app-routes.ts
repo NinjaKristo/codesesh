@@ -6,6 +6,7 @@ export const APP_ROUTE_IDS = {
   notFound: "not-found",
   project: "project",
   projects: "projects",
+  prompts: "prompts",
   root: "root",
   session: "session",
   sourceSession: "source-session",
@@ -21,6 +22,7 @@ export const appRouteChildren: RouteObject[] = [
     ],
   },
   { path: "second-brain", id: APP_ROUTE_IDS.brain },
+  { path: "prompts", id: APP_ROUTE_IDS.prompts },
   {
     path: ":agentKey",
     id: APP_ROUTE_IDS.agent,

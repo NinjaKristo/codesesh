@@ -16,6 +16,7 @@ import { SessionActionsMenu } from "../SessionActionsMenu";
 import {
   Bookmark,
   Brain,
+  NotebookPen,
   Check,
   ChevronDown,
   ChevronUp,
@@ -283,6 +284,19 @@ export function MobileBottomNav({
           >
             <Brain aria-hidden="true" className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{t("2nd brain")}</span>
+          </Link>
+
+          <Link
+            to="/prompts"
+            onClick={() => {
+              if (model.isSearchMode) actions.onCloseSearch();
+              setOpenTray(null);
+              onCloseQuickNav?.();
+            }}
+            className="flex items-center gap-2.5 border-b border-[var(--console-border)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--console-text)] motion-press"
+          >
+            <NotebookPen aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{t("Prompts")}</span>
           </Link>
 
           <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1 text-[10.5px] font-semibold tracking-wider text-[var(--console-muted)] uppercase">
