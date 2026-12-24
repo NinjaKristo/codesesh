@@ -1104,3 +1104,29 @@ pub struct SessionMessageMatches {
     #[ts(type = "number[]")]
     pub message_indices: Vec<usize>,
 }
+
+/// One tool call of a session. Long input is shortened; the full record is in the message.
+#[derive(Clone, Debug, Serialize, PartialEq, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionToolCall {
+    #[ts(type = "number")]
+    pub message_index: usize,
+    #[ts(type = "number")]
+    pub part_index: usize,
+    pub tool: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub title: Option<String>,
+    pub status: crate::model::ToolPartStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "unknown")]
+    pub input: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "unknown")]
+    pub metadata: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, TS)]
+pub struct SessionToolCalls {
+    pub calls: Vec<SessionToolCall>,
+}

@@ -7,7 +7,7 @@ use axum::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use codesesh_core::model::{SessionHead, SessionReference};
-use codesesh_core::wire::{SessionMessageMatches, WireSessionListPage};
+use codesesh_core::wire::{SessionMessageMatches, SessionToolCalls, WireSessionListPage};
 use codesesh_core::{
     projects,
     session_list::{SessionFilter, filter_sessions_indexed_shared, filter_sessions_shared},
@@ -458,6 +458,52 @@ pub async fn matches(
         Err(_) => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Failed to search session messages",
+        ),
+    }
+}
+
+pub async fn tool_calls(
+    AxumState(state): AxumState<Arc<State>>,
+    Path(path): Path<super::params::SessionPath>,
+) -> Response {
+    let reference = path.reference();
+    if !state.options.enabled_agents.contains(&reference.agent_name) {
+        return error(
+            StatusCode::NOT_FOUND,
+            &format!("Unknown agent: {}", reference.agent_name),
+        );
+    }
+    let scope = state.query_scope.clone();
+    match state
+        .runtime
+        .read(move |connection| {
+            let Some(head) = codesesh_core::storage::head_from_connection(connection, &reference)?
+            else {
+                return Ok(None);
+            };
+            if scope
+                .project_scope
+                .as_ref()
+                .is_some_and(|matcher| !projects::matches_project_scope(&head, matcher))
+            {
+                return Ok(None);
+            }
+            codesesh_core::storage::session_tool_calls(connection, &reference).map(Some)
+        })
+        .await
+    {
+        Ok(Some(calls)) => Json(SessionToolCalls { calls }).into_response(),
+        Ok(None) => error(StatusCode::NOT_FOUND, "Session not found"),
+        Err(err)
+            if err
+                .downcast_ref::<codesesh_core::runtime::ReadBusy>()
+                .is_some() =>
+        {
+            retry("Tool calls busy; retry later")
+        }
+        Err(_) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to list tool calls",
         ),
     }
 }

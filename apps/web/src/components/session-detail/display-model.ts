@@ -34,6 +34,8 @@ export interface SessionDetailDisplayModel {
   resolveMessageIndex(anchorId: string): number | undefined;
   resolveSourceMessageAnchor(
     sourceIndex: number,
+    /** Limits the match to one part of the message, such as a single tool call. */
+    partIndex?: number,
   ): { anchorId: string; messageIndex: number } | undefined;
 }
 
@@ -98,10 +100,14 @@ export function buildSessionDetailDisplayModel({
         },
       };
     },
-    resolveSourceMessageAnchor(sourceIndex) {
+    resolveSourceMessageAnchor(sourceIndex, sourcePartIndex) {
       const source = messages[sourceIndex];
       if (!source) return;
-      const sourceParts = new Set(source.parts);
+      const sourceParts = new Set(
+        sourcePartIndex == null
+          ? source.parts
+          : source.parts.slice(sourcePartIndex, sourcePartIndex + 1),
+      );
       // Cursor tool messages share their parts with the preceding assistant row.
       for (const { msg, blocks, index } of displayMessages) {
         for (const [blockIndex, block] of blocks.entries()) {

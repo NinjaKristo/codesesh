@@ -9,8 +9,10 @@ import {
   formatSessionReference,
   type SessionDetail as SessionDetailData,
   type SessionHead,
+  type SessionToolCall,
 } from "@codesesh/contract";
 import { useLocation } from "react-router-dom";
+import { SessionToolCallsCard, useSessionToolCalls } from "./session-detail/SessionToolCallsCard";
 import { findAgent, type AgentCatalog } from "../lib/agents";
 import { MarkdownContent } from "./MarkdownContent";
 import {
@@ -22,6 +24,7 @@ import { buildSessionDetailDisplayModel } from "./session-detail/display-model";
 import { SessionFilterAside } from "./session-detail/FilterPanel";
 import { SessionFilterChips } from "./session-detail/FilterChips";
 import {
+  buildToolItemKey,
   collectMatchedCollapsibleKeys,
   createExpandedItemsRegistry,
   deriveExpandedSummary,
@@ -82,6 +85,8 @@ interface SessionDetailProps {
   messagePaging?: SessionMessagePaging;
   childSessions?: SessionHead[];
   singleKeyShortcutsEnabled?: boolean;
+  /** Every tool call of the session, including those on pages that are not loaded yet. */
+  toolCalls?: SessionToolCall[];
 }
 
 // ---------------------------------------------------------------------------
@@ -158,7 +163,8 @@ export function SessionDetailRoute(props: SessionDetailProps) {
   const targetMessageIndex = /^#message-\d+$/.test(hash)
     ? Number(hash.slice("#message-".length))
     : undefined;
-  return <SessionDetail {...props} targetMessageIndex={targetMessageIndex} />;
+  const toolCalls = useSessionToolCalls(props.session);
+  return <SessionDetail {...props} toolCalls={toolCalls} targetMessageIndex={targetMessageIndex} />;
 }
 
 export function SessionDetail({
@@ -170,6 +176,7 @@ export function SessionDetail({
   messagePaging,
   childSessions = [],
   singleKeyShortcutsEnabled = true,
+  toolCalls,
 }: SessionDetailProps) {
   const sessionAgentKey = session.reference.agentName;
   const sessionAgent = findAgent(agentCatalog, sessionAgentKey);
@@ -406,7 +413,38 @@ export function SessionDetail({
     () => jumpToSearchMessage(),
     [sessionReference, targetMessageIndex, targetMessageLoaded],
   );
-  const pendingSourceTarget = sessionFind.pendingSourceMessageIndex ?? targetMessageIndex;
+  const [requestedCall, setRequestedCall] = useState<{
+    sessionKey: string;
+    call: SessionToolCall;
+  } | null>(null);
+  const pendingCall = requestedCall?.sessionKey === sessionReference ? requestedCall.call : null;
+  const handleSelectToolCall = useCallback(
+    (call: SessionToolCall) => {
+      if (filterState.excluded.size > 0) filterActions.resetAll();
+      setRequestedCall({ sessionKey: sessionReference, call });
+    },
+    [filterActions, filterState.excluded, sessionReference],
+  );
+  const pendingCallLoaded =
+    pendingCall != null && pendingCall.messageIndex < session.messages.length;
+  const openToolCall = useEffectEvent(() => {
+    if (!pendingCall) return;
+    const { messageIndex, partIndex } = pendingCall;
+    const exact = displayModel.resolveSourceMessageAnchor(messageIndex, partIndex);
+    const target = exact ?? displayModel.resolveSourceMessageAnchor(messageIndex);
+    if (exact) {
+      expandedItems.expandItems([buildToolItemKey(exact.anchorId, exact.messageIndex, 0, 0)]);
+    }
+    if (target) handleJumpToMessageAnchor(target.anchorId, target.messageIndex, "auto");
+    setRequestedCall(null);
+  });
+  useEffect(() => {
+    if (!pendingCallLoaded) return;
+    const frame = requestAnimationFrame(() => openToolCall());
+    return () => cancelAnimationFrame(frame);
+  }, [pendingCall, pendingCallLoaded]);
+  const pendingSourceTarget =
+    pendingCall?.messageIndex ?? sessionFind.pendingSourceMessageIndex ?? targetMessageIndex;
   const targetMessagePending =
     pendingSourceTarget != null &&
     Number.isSafeInteger(pendingSourceTarget) &&
@@ -497,10 +535,21 @@ export function SessionDetail({
       <SessionStats
         session={session}
         toc={toc}
+        toolCallTotal={toolCalls?.length}
         actions={<SessionMarkdownActions session={session} />}
       />
       {pageControls}
       <SessionSubSessions childSessions={childSessions} />
+      {toolCalls?.length ? (
+        <SessionToolCallsCard
+          key={sessionReference}
+          calls={toolCalls}
+          agentName={sessionAgentKey}
+          baseDirectory={session.directory}
+          pendingCall={pendingCall}
+          onSelect={handleSelectToolCall}
+        />
+      ) : null}
       <SessionSummarySection
         summary={typeof session.summary_files === "string" ? session.summary_files : undefined}
       />

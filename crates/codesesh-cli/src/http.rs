@@ -343,6 +343,14 @@ pub fn router(state: Arc<State>) -> Router {
             "/api/sessions/nodes/{source}/{agent}/{id}/matches",
             get(sessions::matches),
         )
+        .route(
+            "/api/sessions/{agent}/{id}/tool-calls",
+            get(sessions::tool_calls),
+        )
+        .route(
+            "/api/sessions/nodes/{source}/{agent}/{id}/tool-calls",
+            get(sessions::tool_calls),
+        )
         .route("/api/search", get(search::search))
         .route("/api/file-activity", get(search::file_activity))
         .route("/api/dashboard", get(catalog::dashboard))

@@ -76,11 +76,14 @@ function RibbonMetric({
 export function SessionStats({
   session,
   toc,
+  toolCallTotal,
   actions,
   className,
 }: {
   session: SessionDetail;
   toc: SessionDetailToc;
+  /** Calls in the whole session; without it only the loaded pages can be counted. */
+  toolCallTotal?: number;
   actions?: ReactNode;
   className?: string;
 }) {
@@ -122,8 +125,11 @@ export function SessionStats({
           />
           <RibbonMetric
             label={t("Tool calls")}
-            value={formatInt(toolCalls)}
-            tooltip={loadedNote ?? (topTools || undefined)}
+            value={formatInt(toolCallTotal ?? toolCalls)}
+            tooltip={
+              (toolCallTotal == null ? loadedNote : undefined) ??
+              (partial ? undefined : topTools || undefined)
+            }
             separated
           />
           <RibbonMetric

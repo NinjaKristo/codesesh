@@ -20,6 +20,7 @@ import type {
   SessionHead,
   SessionListPage,
   SessionMessageMatches,
+  SessionToolCalls,
   SessionReference,
   SmartTag,
   UnmatchedModelsResponse,
@@ -382,6 +383,16 @@ export function createApiClient(access: RemoteAccess) {
     return fetchJson(`${path}?${params}`, options?.signal ? { signal: options.signal } : undefined);
   }
 
+  async function fetchSessionToolCalls(
+    reference: SessionReference,
+    options?: FetchOptions,
+  ): Promise<SessionToolCalls> {
+    return fetchJson(
+      `/api/sessions${sessionRoutePath(reference)}/tool-calls`,
+      options?.signal ? { signal: options.signal } : undefined,
+    );
+  }
+
   async function fetchDashboard(
     window: AppConfig["window"] | undefined,
     filters: DashboardFilters,
@@ -551,6 +562,7 @@ export function createApiClient(access: RemoteAccess) {
     fetchSessions,
     fetchSessionData,
     fetchSessionMatches,
+    fetchSessionToolCalls,
     fetchDashboard,
     fetchSearchResults,
     fetchBookmarks,

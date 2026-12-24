@@ -1960,6 +1960,56 @@ async fn session_matches_endpoint_returns_ordered_indices_and_isolates_nodes() {
 }
 
 #[tokio::test]
+async fn tool_calls_endpoint_lists_every_call_with_its_position() {
+    let (app, runtime, _dir) = app().await;
+    let auth = [("authorization", "Bearer secret")];
+    runtime
+        .hub_control(|cache| {
+            let connection = cache.connection();
+            connection.execute(
+                "INSERT INTO sessions(source_node_id,agent_name,session_id,title,directory,project_identity_kind,project_identity_key,project_display_name,time_created,time_updated,activity_time,message_count,total_input_tokens,total_output_tokens,total_cost) VALUES('local','codex','s1','title','/repo','path','/repo','repo',1,2,2,2,0,0,0)",
+                [],
+            )?;
+            let long = "x".repeat(5000);
+            for (index, parts) in [
+                (0_i64, serde_json::json!([{"type":"text","text":"hi"}])),
+                (1_i64, serde_json::json!([
+                    {"type":"text","text":"running"},
+                    {"type":"tool","tool":"Bash","state":{"status":"completed","input":{"command":"ls"},"output":"secret output"}},
+                    {"type":"tool","tool":"Write","state":{"status":"error","input":serde_json::json!({"path":"a.txt","content":long}).to_string()}},
+                ])),
+            ] {
+                connection.execute(
+                    "INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,time_created,parts_json,parts_format_version,content_text) VALUES('local','codex','s1',?,?,'assistant',1,?,1,'')",
+                    (index, format!("m{index}"), parts.to_string()),
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let path = "/api/sessions/codex/s1/tool-calls";
+    let (status, body) = request(&app, Method::GET, path, &auth, "").await;
+    assert_eq!(status, StatusCode::OK);
+    let calls = body["calls"].as_array().unwrap();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(
+        calls[0],
+        serde_json::json!({"messageIndex":1,"partIndex":1,"tool":"Bash","status":"completed","input":{"command":"ls"}})
+    );
+    assert_eq!(calls[1]["partIndex"], 2);
+    assert_eq!(calls[1]["status"], "error");
+    assert_eq!(calls[1]["input"]["path"], "a.txt");
+    assert!(calls[1]["input"]["content"].as_str().unwrap().len() < 1000);
+
+    let missing = "/api/sessions/codex/missing/tool-calls";
+    let (status, _) = request(&app, Method::GET, missing, &auth, "").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    runtime.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn pricing_unmatched_supports_weak_etag_304_and_invalidates_on_override_and_revision() {
     use axum::http::header;
 

@@ -29,6 +29,7 @@ export const {
   fetchSessions,
   fetchSessionData,
   fetchSessionMatches,
+  fetchSessionToolCalls,
   fetchDashboard,
   fetchSearchResults,
   fetchBookmarks,

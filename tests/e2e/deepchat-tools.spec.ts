@@ -54,7 +54,27 @@ test("opens a child task result and its original DeepChat envelope", async ({ pa
   await page.route("**/api/sessions/deepchat/tool-presentation?*", (route) =>
     route.fulfill({ json: session }),
   );
+  await page.route("**/api/sessions/deepchat/tool-presentation/tool-calls", (route) =>
+    route.fulfill({
+      json: {
+        calls: [
+          {
+            messageIndex: 0,
+            partIndex: 0,
+            tool: "deepchat_subagents",
+            status: "completed",
+            input: { operation: "inspect", delegationId: "task-1" },
+          },
+        ],
+      },
+    }),
+  );
   await page.goto("/deepchat/tool-presentation");
+  await expect(
+    page
+      .getByRole("list", { name: "Tool calls" })
+      .getByRole("button", { name: /deepchat_subagents/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /^deepchat_subagents/ }).click();
   await expect(page.getByText("Provider rejected the request", { exact: true })).toBeVisible();
   await expect(page.getByText("child-1", { exact: true })).toBeVisible();
