@@ -508,6 +508,54 @@ pub async fn tool_calls(
     }
 }
 
+/// Writes the session's questions and tool code into its project folder.
+pub async fn save_toolcall_file(
+    AxumState(state): AxumState<Arc<State>>,
+    Path(path): Path<super::params::SessionPath>,
+    Json(_): Json<serde_json::Map<String, serde_json::Value>>,
+) -> Response {
+    let reference = path.reference();
+    if !state.options.loopback_authority
+        || state.options.public_origin.is_some()
+        || reference.source_node_id != codesesh_core::model::LOCAL_SOURCE_NODE_ID
+        || !state.options.enabled_agents.contains(&reference.agent_name)
+    {
+        return error(
+            StatusCode::NOT_FOUND,
+            "This only works for sessions on this computer",
+        );
+    }
+    let scope = state.query_scope.clone();
+    let loaded = state
+        .runtime
+        .read(move |connection| {
+            let Some(head) = codesesh_core::storage::head_from_connection(connection, &reference)?
+            else {
+                return Ok(None);
+            };
+            if scope
+                .project_scope
+                .as_ref()
+                .is_some_and(|matcher| !projects::matches_project_scope(&head, matcher))
+            {
+                return Ok(None);
+            }
+            let steps = codesesh_core::storage::session_steps(connection, &reference)?;
+            Ok(Some((head, steps)))
+        })
+        .await;
+    let (head, steps) = match loaded {
+        Ok(Some(loaded)) => loaded,
+        Ok(None) => return error(StatusCode::NOT_FOUND, "Session not found"),
+        Err(_) => return retry("Session busy; try again"),
+    };
+    match tokio::task::spawn_blocking(move || crate::toolcall_file::save(&head, &steps)).await {
+        Ok(Ok(saved)) => Json(saved).into_response(),
+        Ok(Err(problem)) => error(StatusCode::BAD_REQUEST, &format!("{problem:#}")),
+        Err(_) => error(StatusCode::INTERNAL_SERVER_ERROR, "Couldn't write the file"),
+    }
+}
+
 #[derive(Serialize)]
 struct BorrowedWireProjectIdentity<'a> {
     kind: codesesh_core::model::ProjectIdentityKind,

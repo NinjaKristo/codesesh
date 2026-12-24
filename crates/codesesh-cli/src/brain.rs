@@ -466,11 +466,10 @@ fn prompt<'a>(
     hide_secrets(&out)
 }
 
-/// Old sessions can contain keys. They must not travel with an excerpt.
-fn hide_secrets(text: &str) -> String {
-    static SECRETS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(
-            r#"(?x)
+/// Values whose format gives them away as keys.
+pub(crate) static KEY_FORMATS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+    regex::Regex::new(
+        r#"(?x)
             -----BEGIN\ [A-Z\ ]*PRIVATE\ KEY-----[\s\S]*?(?:-----END\ [A-Z\ ]*PRIVATE\ KEY-----|\z)
             | \b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}
             | \bgh[a-z]_[A-Za-z0-9]{20,} | \bgithub_pat_[A-Za-z0-9_]{20,} | \bglpat-[A-Za-z0-9_-]{16,}
@@ -478,10 +477,19 @@ fn hide_secrets(text: &str) -> String {
             | \bAKIA[0-9A-Z]{16}\b | \bAIza[0-9A-Za-z_-]{30,} | \bxox[a-z]-[A-Za-z0-9-]{10,}
             | \beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+
             | (?i:\bbearer\s+[a-z0-9._~+/-]{16,})
-            | (?i:\b[a-z0-9_-]*(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["']?[^\s"',;]{6,})
             "#,
+    )
+    .expect("valid key pattern")
+});
+
+/// Old sessions can contain keys. They must not travel with an excerpt.
+fn hide_secrets(text: &str) -> String {
+    static ASSIGNED: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r#"(?i)\b[a-z0-9_-]*(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["']?[^\s"',;]{6,}"#,
         )
         .expect("valid secret pattern")
     });
-    SECRETS.replace_all(text, "[hidden]").into_owned()
+    let text = KEY_FORMATS.replace_all(text, "[hidden]");
+    ASSIGNED.replace_all(&text, "[hidden]").into_owned()
 }

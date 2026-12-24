@@ -30,6 +30,7 @@ export const {
   fetchSessionData,
   fetchSessionMatches,
   fetchSessionToolCalls,
+  saveToolCallFile,
   fetchDashboard,
   fetchSearchResults,
   fetchBookmarks,

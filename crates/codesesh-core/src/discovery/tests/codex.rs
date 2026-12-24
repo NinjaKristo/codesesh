@@ -270,7 +270,7 @@ fn parser_version_upgrade_restarts_nonzero_checkpoint_and_recovers_deleted_workt
     assert_eq!(crate::agents::parser_version("opencode"), "rust-parser-v9");
     assert_eq!(
         crate::agents::parser_version("claudecode"),
-        "rust-parser-v7"
+        "rust-parser-v8"
     );
     assert_eq!(crate::agents::parser_version("deepchat"), "rust-parser-v7");
     assert_eq!(

@@ -506,6 +506,7 @@ impl<'de> serde::Deserialize<'de> for ParsedClaudeLine<'de> {
                 let mut tool_use_result = ToolUseResultMeta::default();
                 let mut message: Option<Value> = None;
                 let mut deferred_message: Option<&'de RawValue> = None;
+                let mut queued: Option<Value> = None;
                 let mut known_skip = false;
                 while let Some(key) = map.next_key::<Cow<'de, str>>()? {
                     match key.as_ref() {
@@ -540,6 +541,9 @@ impl<'de> serde::Deserialize<'de> for ParsedClaudeLine<'de> {
                         "toolUseResult" => {
                             tool_use_result = map.next_value::<ToolUseResultMeta>()?;
                         }
+                        "attachment" => {
+                            queued = typed_ahead(map.next_value::<&'de RawValue>()?);
+                        }
                         "message" => {
                             if kind.is_some() {
                                 message = Some(map.next_value::<Value>()?);
@@ -569,6 +573,12 @@ impl<'de> serde::Deserialize<'de> for ParsedClaudeLine<'de> {
                         });
                     }
                     _ => {}
+                }
+                if kind.as_deref() == Some("attachment")
+                    && let Some(typed) = queued
+                {
+                    kind = Some(Cow::Borrowed("user"));
+                    message = Some(typed);
                 }
                 let message = match (message, deferred_message) {
                     (Some(value), _) => value,
@@ -621,11 +631,39 @@ impl<'de> serde::Deserialize<'de> for ParsedClaudeLine<'de> {
     }
 }
 
+/// A message typed while Claude was still working is kept as an attachment, not as a user record.
+fn typed_ahead(attachment: &RawValue) -> Option<Value> {
+    if !attachment.get().contains("queued_command") {
+        return None;
+    }
+    let mut value: Value = serde_json::from_str(attachment.get()).ok()?;
+    let typed = value["type"] == "queued_command"
+        && value["commandMode"] == "prompt"
+        && matches!(value["origin"]["kind"].as_str(), None | Some("human"));
+    typed.then(|| serde_json::json!({"role": "user", "content": value["prompt"].take()}))
+}
+
+/// Slash commands are recorded as tags, which would otherwise be removed as noise.
+fn slash_command(value: &str) -> Option<String> {
+    let tag = |name: &str| {
+        let (_, rest) = value.split_once(&format!("<{name}>"))?;
+        Some(rest.split_once(&format!("</{name}>"))?.0.trim())
+    };
+    if !value.trim_start().starts_with("<command-") {
+        return None;
+    }
+    let name = tag("command-name").filter(|name| name.starts_with('/'))?;
+    let args = tag("command-args").unwrap_or_default();
+    Some(format!("{name} {args}").trim_end().to_owned())
+}
+
+fn user_text(value: &str) -> String {
+    slash_command(value).unwrap_or_else(|| super::message_text::strip_t3_wrappers(value))
+}
+
 fn user_parts(value: &Value, ts: f64) -> Vec<MessagePart> {
     match value {
-        Value::String(s) => text_part(&super::message_text::strip_t3_wrappers(s), ts)
-            .into_iter()
-            .collect(),
+        Value::String(s) => text_part(&user_text(s), ts).into_iter().collect(),
         Value::Array(a) => a
             .iter()
             .filter(|v| v["type"] != "tool_result")
@@ -635,7 +673,7 @@ fn user_parts(value: &Value, ts: f64) -> Vec<MessagePart> {
                 } else {
                     text_cow(&v["text"])
                 };
-                text_part(&super::message_text::strip_t3_wrappers(&raw), ts)
+                text_part(&user_text(&raw), ts)
             })
             .collect(),
         _ => Vec::new(),
@@ -1178,6 +1216,44 @@ mod tests {
         assert_eq!(sessions[0].head.time_created, 1776650400000.0);
         assert_eq!(sessions[0].detail.messages.len(), 1);
     }
+    #[test]
+    fn keeps_messages_typed_while_working_and_slash_commands() {
+        let root = tempfile::tempdir().unwrap();
+        let queued = |mode: &str, origin: &str, prompt: Value| json!({"attachment":{"type":"queued_command","prompt":prompt,"commandMode":mode,"origin":{"kind":origin}},"type":"attachment","uuid":prompt.to_string(),"timestamp":"2026-04-20T10:00:01Z"});
+        write(
+            &root.path().join("project/session.jsonl"),
+            &[
+                json!({"type":"user","uuid":"a","message":{"role":"user","content":"<command-message>ghw</command-message>\n<command-name>/ghw</command-name>"}}),
+                json!({"type":"user","uuid":"b","message":{"role":"user","content":"<command-name>/ghw</command-name>\n<command-args>set it up</command-args>"}}),
+                queued(
+                    "task-notification",
+                    "task-notification",
+                    json!("<task-notification>x</task-notification>"),
+                ),
+                queued("prompt", "human", json!("use blue")),
+                queued("prompt", "human", json!([{"type":"text","text":"and red"}])),
+                json!({"type":"attachment","attachment":{"type":"file","content":"queued_command"}}),
+                json!({"type":"user","uuid":"c","message":{"role":"user","content":"Visible"}}),
+            ],
+        );
+        let sessions = scan(root.path(), &Pricing::bundled()).unwrap();
+        let texts: Vec<_> = sessions[0]
+            .detail
+            .messages
+            .iter()
+            .filter(|message| message.role == Role::User)
+            .flat_map(|message| &message.parts)
+            .filter_map(|part| match part {
+                MessagePart::Text { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            texts,
+            ["/ghw", "/ghw set it up", "use blue", "and red", "Visible"]
+        );
+    }
+
     #[test]
     fn late_custom_title_outranks_ai_title_and_prompt() {
         let root = tempfile::tempdir().unwrap();

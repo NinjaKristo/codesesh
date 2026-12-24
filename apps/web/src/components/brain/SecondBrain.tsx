@@ -32,13 +32,22 @@ function StatusLine({ status }: { status: BrainStatus }) {
   const percent = totals.chunks ? Math.floor((totals.vectors / totals.chunks) * 100) : 100;
   return (
     <div className="flex flex-col gap-1.5 text-xs text-[var(--console-muted)]">
-      <p data-testid="brain-totals">
-        {t("{0} Claude chats · {1} ChatGPT chats · {2} coding sessions", [
-          formatInt(totals.claude),
-          formatInt(totals.chatgpt),
-          formatInt(totals.sessions),
-        ])}
-      </p>
+      <ul data-testid="brain-totals" className="flex flex-col gap-1.5">
+        <li>
+          {t("Coding sessions on this PC: {0}", [formatInt(totals.sessions)])}
+          {totals.sessionsByAgent.length
+            ? ` (${totals.sessionsByAgent
+                .map(({ agent, sessions }) => `${agent} ${formatInt(sessions)}`)
+                .join(", ")})`
+            : null}
+        </li>
+        <li>{t("ChatGPT website chats: {0}", [formatInt(totals.chatgpt)])}</li>
+        <li>
+          {totals.claude
+            ? t("Claude website chats: {0}", [formatInt(totals.claude)])
+            : t("Claude website chats: none imported yet. Add them in the Claude tab below.")}
+        </li>
+      </ul>
       <p role="status">
         {progress.importing
           ? t("Importing {0}: {1} chats read", [progress.importing, formatInt(progress.imported)])

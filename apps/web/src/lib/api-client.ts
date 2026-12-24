@@ -76,6 +76,13 @@ export interface DashboardFilters {
 const SESSION_PAGE_SIZE = 500;
 const SESSION_STALE_RETRY_LIMIT = 2;
 
+export interface SavedToolCallFile {
+  path: string;
+  questions: number;
+  calls: number;
+  hidden: number;
+}
+
 export class ApiRequestError extends Error {
   constructor(
     message: string,
@@ -393,6 +400,28 @@ export function createApiClient(access: RemoteAccess) {
     );
   }
 
+  /** Writes TOOLCALL.md into the session's project folder on this computer. */
+  async function saveToolCallFile(reference: SessionReference): Promise<SavedToolCallFile> {
+    const response = await fetch(
+      `/api/sessions${sessionRoutePath(reference)}/toolcall-file`,
+      access.authorize({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }),
+    );
+    const data = (await response.json().catch(() => ({}))) as SavedToolCallFile & {
+      error?: string;
+    };
+    if (!response.ok) {
+      throw new ApiRequestError(
+        data.error ?? `Request failed (${response.status})`,
+        response.status,
+      );
+    }
+    return data;
+  }
+
   async function fetchDashboard(
     window: AppConfig["window"] | undefined,
     filters: DashboardFilters,
@@ -563,6 +592,7 @@ export function createApiClient(access: RemoteAccess) {
     fetchSessionData,
     fetchSessionMatches,
     fetchSessionToolCalls,
+    saveToolCallFile,
     fetchDashboard,
     fetchSearchResults,
     fetchBookmarks,

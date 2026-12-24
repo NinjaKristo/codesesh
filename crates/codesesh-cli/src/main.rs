@@ -10,6 +10,7 @@ mod options;
 mod pricing_refresh;
 mod query;
 mod service;
+mod toolcall_file;
 mod trace;
 mod usage;
 mod worker;

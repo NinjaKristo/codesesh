@@ -4,15 +4,17 @@ import { useMemo, useState } from "react";
 import {
   formatSessionReference,
   type SessionDetail,
+  type SessionReference,
   type SessionToolCall,
 } from "@codesesh/contract";
 import { t } from "../../i18n/translate";
-import { fetchSessionToolCalls } from "../../lib/api";
+import { fetchSessionToolCalls, saveToolCallFile } from "../../lib/api";
 import { formatInt } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { CollapsibleCard } from "../ui/collapsible-card";
-import { INPUT_CLASS } from "../ui/dialog-styles";
+import { BUTTON_OUTLINE_CLASS, INPUT_CLASS } from "../ui/dialog-styles";
 import { NativeSelect } from "../ui/native-select";
+import { BusyButtonLabel } from "../ui/stable-button-label";
 import { normalizeToolState } from "./tool-normalize";
 import { getToolDisplayStrategy } from "./tool-strategy";
 
@@ -37,13 +39,45 @@ export function useSessionToolCalls(session: SessionDetail): SessionToolCall[] |
   return data?.sessionKey === sessionKey ? data.calls : undefined;
 }
 
+type SaveResult = { message: string; failed: boolean };
+
+function useSaveFile(reference: SessionReference) {
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<SaveResult | null>(null);
+  const save = async () => {
+    setSaving(true);
+    setResult(null);
+    try {
+      const { path, questions, calls, hidden } = await saveToolCallFile(reference);
+      const saved = t("Saved {0} questions and {1} tool calls to {2}", [
+        formatInt(questions),
+        formatInt(calls),
+        path,
+      ]);
+      const note = hidden
+        ? ` ${t("{0} values that look like passwords or keys were hidden.", [formatInt(hidden)])}`
+        : "";
+      setResult({ message: saved + note, failed: false });
+    } catch (error) {
+      setResult({
+        message: error instanceof Error ? error.message : t("Couldn't save the file."),
+        failed: true,
+      });
+    }
+    setSaving(false);
+  };
+  return { saving, result, save };
+}
+
 export function SessionToolCallsCard({
+  reference,
   calls,
   agentName,
   baseDirectory,
   pendingCall,
   onSelect,
 }: {
+  reference: SessionReference;
   calls: SessionToolCall[];
   agentName: string;
   baseDirectory?: string;
@@ -51,6 +85,7 @@ export function SessionToolCallsCard({
   pendingCall: SessionToolCall | null;
   onSelect: (call: SessionToolCall) => void;
 }) {
+  const { saving, result, save } = useSaveFile(reference);
   const [text, setText] = useState("");
   const [toolName, setToolName] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -136,6 +171,30 @@ export function SessionToolCallsCard({
             </option>
           ))}
         </NativeSelect>
+        <button
+          type="button"
+          disabled={saving}
+          title={t("Saves every question and its tool code in this session's folder")}
+          onClick={() => void save()}
+          className={BUTTON_OUTLINE_CLASS}
+        >
+          <BusyButtonLabel busy={saving} busyLabel={t("Saving…")}>
+            {t("Save TOOLCALL.md")}
+          </BusyButtonLabel>
+        </button>
+        {result ? (
+          <p
+            role={result.failed ? "alert" : "status"}
+            className={cn(
+              "basis-full text-xs [overflow-wrap:anywhere]",
+              result.failed
+                ? "text-[var(--console-error)]"
+                : "text-[var(--console-text-secondary)]",
+            )}
+          >
+            {result.message}
+          </p>
+        ) : null}
       </div>
       {matches.length === 0 ? (
         <p className="px-[18px] pb-4 text-xs text-[var(--console-muted)]">

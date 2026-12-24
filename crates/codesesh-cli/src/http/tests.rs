@@ -2010,6 +2010,59 @@ async fn tool_calls_endpoint_lists_every_call_with_its_position() {
 }
 
 #[tokio::test]
+async fn toolcall_file_is_written_into_the_session_folder() {
+    let (app, runtime, _dir) = app().await;
+    let folder = tempfile::tempdir().unwrap();
+    let directory = folder.path().display().to_string();
+    runtime
+        .hub_control(move |cache| {
+            let connection = cache.connection();
+            for node in ["local", "worker-a"] {
+                connection.execute(
+                    "INSERT INTO sessions(source_node_id,agent_name,session_id,title,directory,project_identity_kind,project_identity_key,project_display_name,time_created,time_updated,activity_time,message_count,total_input_tokens,total_output_tokens,total_cost) VALUES(?,'codex','s1','title',?,'path','k','repo',1,2,2,3,0,0,0)",
+                    (node, &directory),
+                )?;
+            }
+            for (index, role, automated, parts) in [
+                (0_i64, "user", 0, serde_json::json!([{"type":"text","text":"List files"}])),
+                (1, "user", 1, serde_json::json!([{"type":"text","text":"added by the agent"}])),
+                (2, "assistant", 0, serde_json::json!([
+                    {"type":"tool","tool":"Bash","state":{"status":"error","input":"{\"command\":\"ls\"}","output":"private output"}},
+                ])),
+            ] {
+                connection.execute(
+                    "INSERT INTO messages(source_node_id,agent_name,session_id,message_index,message_id,role,automated,time_created,parts_json,parts_format_version,content_text) VALUES('local','codex','s1',?,?,?,?,1,?,1,'')",
+                    (index, format!("m{index}"), role, automated, parts.to_string()),
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let auth = [
+        ("authorization", "Bearer secret"),
+        ("content-type", "application/json"),
+    ];
+    let path = "/api/sessions/codex/s1/toolcall-file";
+    let (status, body) = request(&app, Method::POST, path, &auth, "{}").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!((&body["questions"], &body["calls"]), (&1.into(), &1.into()));
+    let text = std::fs::read_to_string(folder.path().join("TOOLCALL.md")).unwrap();
+    assert!(text.contains("> List files\n\n### Call 1: Bash (failed)\n\n```bash\nls\n```\n"));
+    assert!(!text.contains("private output") && !text.contains("added by the agent"));
+
+    for path in [
+        "/api/sessions/nodes/worker-a/codex/s1/toolcall-file",
+        "/api/sessions/codex/missing/toolcall-file",
+    ] {
+        let (status, _) = request(&app, Method::POST, path, &auth, "{}").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+    runtime.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn pricing_unmatched_supports_weak_etag_304_and_invalidates_on_override_and_revision() {
     use axum::http::header;
 

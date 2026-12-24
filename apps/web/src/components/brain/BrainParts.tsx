@@ -9,8 +9,8 @@ import { MarkdownContent } from "../MarkdownContent";
 import { NativeSelect } from "../ui/native-select";
 
 export const SOURCE_NAMES: Record<BrainSource, string> = {
-  claude: "Claude chats",
-  chatgpt: "ChatGPT chats",
+  claude: "Claude website chats",
+  chatgpt: "ChatGPT website chats",
   sessions: "Coding sessions",
 };
 

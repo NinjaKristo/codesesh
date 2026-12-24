@@ -1042,6 +1042,7 @@
   }
 
   .motion-collapsible-inner {
+  min-width: 0;
     overflow: hidden;
     min-height: 0;
   }

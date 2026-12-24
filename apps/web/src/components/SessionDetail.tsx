@@ -543,6 +543,7 @@ export function SessionDetail({
       {toolCalls?.length ? (
         <SessionToolCallsCard
           key={sessionReference}
+          reference={session.reference}
           calls={toolCalls}
           agentName={sessionAgentKey}
           baseDirectory={session.directory}

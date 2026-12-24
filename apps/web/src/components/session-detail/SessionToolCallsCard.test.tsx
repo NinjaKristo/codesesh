@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 it("lists and filters every call, including unloaded ones", () => {
@@ -92,4 +93,25 @@ it("loads messages up to a call that is not on the page yet", async () => {
   rerender(<SessionDetail {...props} session={session(3)} />);
   await waitFor(() => expect(scrolled).toHaveLength(1));
   expect(document.getElementById(scrolled[0]!)!.textContent).toContain("ls three");
+});
+
+it("saves TOOLCALL.md and says where, or why it couldn't", async () => {
+  const saved = { path: "C:\\repo\\TOOLCALL.md", questions: 1, calls: 3, hidden: 2 };
+  const replies = [
+    new Response(JSON.stringify(saved)),
+    new Response(JSON.stringify({ error: "This session's folder no longer exists: C:\\repo" }), {
+      status: 400,
+    }),
+  ];
+  const fetchMock = vi.fn(async (_path: string, _init?: RequestInit) => replies.shift()!);
+  vi.stubGlobal("fetch", fetchMock);
+  render(<SessionDetail session={session(3)} agentCatalog={catalog} toolCalls={calls} />);
+  const button = screen.getByRole("button", { name: "Save TOOLCALL.md" });
+  fireEvent.click(button);
+  expect(
+    await screen.findByText(/Saved 1 questions and 3 tool calls to C:\\repo\\TOOLCALL.md/),
+  ).toBeTruthy();
+  expect(fetchMock.mock.calls[0]![0]).toBe("/api/sessions/claudecode/s/toolcall-file");
+  fireEvent.click(button);
+  expect((await screen.findByRole("alert")).textContent).toContain("no longer exists");
 });

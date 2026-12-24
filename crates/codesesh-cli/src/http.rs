@@ -348,6 +348,10 @@ pub fn router(state: Arc<State>) -> Router {
             get(sessions::tool_calls),
         )
         .route(
+            "/api/sessions/{agent}/{id}/toolcall-file",
+            post(sessions::save_toolcall_file),
+        )
+        .route(
             "/api/sessions/nodes/{source}/{agent}/{id}/tool-calls",
             get(sessions::tool_calls),
         )

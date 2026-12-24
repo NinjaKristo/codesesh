@@ -14,7 +14,17 @@ const reference = {
   updatedAt: 1000,
 } as const;
 const status = {
-  totals: { claude: 0, chatgpt: 1, sessions: 3, chunks: 10, vectors: 5 },
+  totals: {
+    claude: 0,
+    chatgpt: 1,
+    sessions: 3,
+    sessionsByAgent: [
+      { agent: "Claude Code", sessions: 2 },
+      { agent: "Codex", sessions: 1 },
+    ],
+    chunks: 10,
+    vectors: 5,
+  },
   progress: {
     importing: null,
     imported: 0,
@@ -78,9 +88,12 @@ function open(path = "/second-brain") {
 
 it("shows what is stored, and that word search still works without Ollama", async () => {
   open();
-  expect((await screen.findByTestId("brain-totals")).textContent).toBe(
-    "0 Claude chats · 1 ChatGPT chats · 3 coding sessions",
-  );
+  const totals = within(await screen.findByTestId("brain-totals")).getAllByRole("listitem");
+  expect(totals.map((item) => item.textContent)).toEqual([
+    "Coding sessions on this PC: 3 (Claude Code 2, Codex 1)",
+    "ChatGPT website chats: 1",
+    "Claude website chats: none imported yet. Add them in the Claude tab below.",
+  ]);
   expect(screen.getByText(/Ollama is not running\. Word search still works/)).toBeTruthy();
 });
 

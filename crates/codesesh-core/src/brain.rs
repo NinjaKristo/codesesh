@@ -141,8 +141,17 @@ pub struct Totals {
     pub claude: i64,
     pub chatgpt: i64,
     pub sessions: i64,
+    pub sessions_by_agent: Vec<AgentSessions>,
     pub chunks: i64,
     pub vectors: i64,
+}
+
+/// Coding sessions of one agent, under the name people know it by.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSessions {
+    pub agent: String,
+    pub sessions: i64,
 }
 
 /// One question asked in the app, with its answer and the excerpts that were sent.
@@ -321,6 +330,22 @@ impl BrainStore {
                 _ => (),
             }
         }
+        let names: HashMap<String, String> = crate::agents::catalog(0)
+            .into_iter()
+            .map(|agent| (agent.name, agent.display_name))
+            .collect();
+        let mut select = self.db.prepare_cached(
+            "SELECT agent,COUNT(*) FROM conversations WHERE source='sessions' GROUP BY agent ORDER BY COUNT(*) DESC,agent",
+        )?;
+        totals.sessions_by_agent = select
+            .query_map([], |row| {
+                let agent: String = row.get(0)?;
+                Ok(AgentSessions {
+                    agent: names.get(&agent).cloned().unwrap_or(agent),
+                    sessions: row.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
         Ok(totals)
     }
 

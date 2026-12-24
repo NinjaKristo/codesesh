@@ -9,10 +9,9 @@ pub(crate) fn parser_version(agent: &str) -> &'static str {
         "rust-parser-v10"
     } else if agent == "opencode" {
         "rust-parser-v9"
-    } else if matches!(
-        agent,
-        "kimi" | "kimi-code" | "omp" | "cursor" | "claudecode" | "deepchat"
-    ) {
+    } else if agent == "claudecode" {
+        "rust-parser-v8"
+    } else if matches!(agent, "kimi" | "kimi-code" | "omp" | "cursor" | "deepchat") {
         "rust-parser-v7"
     } else {
         "rust-parser-v6"

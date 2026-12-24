@@ -44,7 +44,7 @@ pub use read::{
     visit_detail_message_page_raw,
 };
 pub use snapshot::load as snapshot_from_connection;
-pub use tool_calls::session_tool_calls;
+pub use tool_calls::{SessionStep, session_steps, session_tool_calls};
 
 pub fn analytics_revision_from_connection(connection: &Connection) -> Result<i64> {
     Ok(connection.query_row(

@@ -7,7 +7,14 @@ export type BrainSource = BrainClient | "sessions";
 export type BrainListSource = BrainClient | `ask-${BrainClient}`;
 
 export interface BrainStatus {
-  totals: { claude: number; chatgpt: number; sessions: number; chunks: number; vectors: number };
+  totals: {
+    claude: number;
+    chatgpt: number;
+    sessions: number;
+    sessionsByAgent: { agent: string; sessions: number }[];
+    chunks: number;
+    vectors: number;
+  };
   progress: {
     importing: string | null;
     imported: number;
